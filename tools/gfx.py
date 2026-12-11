@@ -14,7 +14,7 @@ Uitvoer (game/gfx/):
   gfxconst.inc  constanten;  gfxtab.inc: vlaggen per teken;  tiles.json: naam -> tekencode (voor maps.py)
   preview.png   alles uitvergroot
 """
-import os, struct, zlib, math, random, json
+import os, re, struct, zlib, math, random, json
 import font
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -214,7 +214,7 @@ for name, m, seed in WATER_NAMES:
     WATER_ANIM.append(edge_tile(water_base_fn(seed, 1), water_edge, m, seed))
 
 
-def drawn(cw, ch, rows, tex=True):
+def drawn(cw, ch, rows, tex=True, seed=None):
     """canvas uit een tekening: . grond (krijgt grassprieten)  g groen (deel van het ding)  l lichtgroen
     o donkerbruin  d blauw (kleur-RAM)"""
     cv = Canvas(cw, ch)
@@ -223,7 +223,8 @@ def drawn(cw, ch, rows, tex=True):
         for x, c in enumerate(row):
             cv.p[y][x] = {'.': 0, 'g': 0, 'l': 1, 'o': 2, 'd': 3}[c]
     if tex:
-        texture(cv, sum(map(ord, ''.join(rows))) & 0xffff, mask=[[c == '.' for c in row] for row in rows])
+        texture(cv, sum(map(ord, ''.join(rows))) & 0xffff if seed is None else seed,
+                mask=[[c == '.' for c in row] for row in rows])
     return cv
 
 
@@ -553,19 +554,487 @@ KUNST = {
 
 }
 
-for n in ('VLAGV', 'VLAGE'):                                     # de stok staat in de weg, het doek wappert erboven
-    add_canvas(n, drawn(2, 1, KUNST[n]), False, False, walkmask=[[False, True]])
 add('MAST', drawn(1, 1, KUNST['MAST']).char(0, 0), False, False)
 add('MASTVOET', drawn(1, 1, KUNST['MASTVOET']).char(0, 0), False, False)
 add_canvas('KOOI', drawn(3, 2, KUNST['KOOI']), False, True)
 add_canvas('KOOIOPEN', drawn(3, 1, KUNST['KOOIOPEN']), False, True)
 add_canvas('VLIEGTUIG', drawn(4, 3, KUNST['VLIEGTUIG']), False, True, target=True)
 add_canvas('TANK', drawn(2, 2, KUNST['TANK']), False, True, target=True)
-add_canvas('SCHROOT', drawn(4, 1, KUNST['SCHROOT']), False, False)
 add('KRATER', drawn(1, 1, KUNST['KRATER']).char(0, 0), True, False)
 add('KRATER2', drawn(1, 1, KUNST['KRATER2']).char(0, 0), True, False)
 add('STOMP', drawn(1, 1, KUNST['STOMP']).char(0, 0), False, True)
 add_canvas('BOORTOREN', drawn(3, 3, KUNST['BOORTOREN']), False, True)
+
+
+
+# ---------------------------------------------------------------- meer detail, missies 9-10, animaties
+# Tekenraster in code: Grid(w, h) met put/line/rect/ellipse, .rows() geeft de regels voor drawn().
+class Grid:
+    def __init__(self, w, h, fill='.'):
+        self.w, self.h = w, h
+        self.g = [[fill] * w for _ in range(h)]
+
+    def put(self, x, y, c):
+        x, y = int(round(x)), int(round(y))
+        if 0 <= x < self.w and 0 <= y < self.h:
+            self.g[y][x] = c
+
+    def get(self, x, y):
+        return self.g[y][x] if 0 <= x < self.w and 0 <= y < self.h else None
+
+    def line(self, x0, y0, x1, y1, c):
+        n = int(max(abs(x1 - x0), abs(y1 - y0))) + 1
+        for i in range(n + 1):
+            t = i / n
+            self.put(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, c)
+
+    def rect(self, x0, y0, x1, y1, c):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                self.put(x, y, c)
+
+    def rows(self):
+        return [''.join(r) for r in self.g]
+
+
+def frames_of(name, cw, ch, frames, walk, stop, walkmask=None, target=False, shift=3, tex=False):
+    """een ding met meerdere beelden: het eerste wordt het teken, de andere gaan naar ANIMS (alleen tekens die
+    echt veranderen worden geanimeerd)"""
+    cvs = [drawn(cw, ch, f, tex=tex, seed=sum(map(ord, name)) * 7) for f in frames]
+    add_canvas(name, cvs[0], walk, stop, walkmask=walkmask, target=target)
+    for cy in range(ch):
+        for cx in range(cw):
+            seq = [tuple(cv.char(cx, cy)) for cv in cvs]
+            if len(set(seq)) > 1:
+                ANIMS_PENDING[f'{name}_{cx}_{cy}'] = (seq[1:], shift)
+
+
+ANIMS_PENDING = {}
+
+# -- wachttoren (2 x 3): hut op palen met kruisverbanden
+TOREN = ['..llll..',
+         '.llllllo',
+         'llllllll',
+         'lllllloo',
+         'oooooooo',
+         'lggoogoo',
+         'lgoooogo',
+         'oooooooo',
+         'lo....lo',
+         'lol..olo',
+         'lo.oo.lo',
+         'lo.oo.lo',
+         'lol..olo',
+         'lo....lo',
+         'lol..olo',
+         'lo.oo.lo',
+         'lo.oo.lo',
+         'lol..olo',
+         'lo....lo',
+         'lo....lo',
+         'oo....oo',
+         '.o.o.o.o',
+         '........',
+         '........']
+add_canvas('TOREN', drawn(2, 3, TOREN), False, True,
+           walkmask=[[False, False], [False, False], [False, False]])
+
+
+# -- tent (3 x 2): licht linkerdoek, donkere naad, ingang
+def _tent():
+    g = Grid(12, 16)
+    for y in range(1, 13):
+        hw = (y - 0.5) * 0.52
+        for x in range(12):
+            d = x - 5.5
+            if abs(d) <= hw:
+                g.put(x, y, 'l' if d < 0 else 'g')
+        g.put(5.5 + hw, y, 'o')
+    g.line(5.5, 1, 5.5, 12, 'o')                                  # nok
+    for y in range(7, 13):                                       # ingang
+        hw = (y - 6) * 0.45
+        for x in range(12):
+            if abs(x - 5.5) <= hw:
+                g.put(x, y, 'o')
+    for x in range(1, 12):
+        g.put(x, 13, 'o' if x > 5 else g.get(x, 13))
+    for x in range(3, 12, 2):
+        g.put(x, 14, 'o')
+    g.put(0, 12, 'o'); g.put(11, 12, 'o')                         # haringen
+    return g.rows()
+add_canvas('TENT', drawn(3, 2, _tent()), False, True)
+
+# -- kampvuur (1 x 1, 4 beelden): vlammen in de vierde kleur, houtblokken
+VUUR = [['....', '..d.', '.dd.', '.ddd', 'dddd', '.dd.', 'oloo', 'o..o'],
+        ['.d..', '..d.', '.ddd', 'ddd.', 'dddd', '.dd.', 'oloo', 'o..o'],
+        ['...d', '.d..', '.dd.', 'ddd.', '.ddd', 'ddd.', 'oloo', 'o..o'],
+        ['....', '.d.d', 'ddd.', '.dd.', 'dddd', '.dd.', 'oloo', 'o..o']]
+frames_of('VUUR', 1, 1, VUUR, False, False, shift=2)
+
+# -- vaten (1 x 1): twee olievaten met banden in de vierde kleur
+add('VATEN', drawn(1, 1, ['.ll.', 'lgdo', 'lgdo', 'oooo', '.ll.', 'lgdo', 'lgdo', '.oo.']).char(0, 0), False, True)
+
+# -- riet (1 x 1) aan de waterkant
+add('RIET', drawn(1, 1, ['.l..', 'l.l.', 'l.lo', 'lolo', 'lolo', 'olol', 'oooo', '....']).char(0, 0), True, False)
+
+
+# -- roeiboot (3 x 1) op open water
+def _boot():
+    g = Grid(12, 8, 'd')
+    for y in range(1, 7):
+        hw = 5.6 * math.sqrt(max(0, 1 - ((y - 3.5) / 3.1) ** 2))
+        for x in range(12):
+            if abs(x - 5.5) <= hw:
+                g.put(x, y, 'o')
+    for y in range(2, 6):
+        hw = 4.4 * math.sqrt(max(0, 1 - ((y - 3.5) / 2.2) ** 2))
+        for x in range(12):
+            if abs(x - 5.5) <= hw - 0.5:
+                g.put(x, y, 'l')
+    for x in (4, 7):                                             # banken
+        for y in range(2, 6):
+            g.put(x, y, 'o')
+    g.line(1, 3, 3, 3, 'l')                                      # riemen
+    g.line(8, 4, 10, 4, 'l')
+    return g.rows()
+add_canvas('BOOT', drawn(3, 1, _boot(), tex=False), False, False)
+
+# -- de landingsbaan: asfalt, middenstreep, randen met lampjes (knipperen), drempel
+BAAN = ['oooo', 'oooo', 'oogo', 'oooo', 'oooo', 'oooo', 'gooo', 'oooo']
+add('BAAN', drawn(1, 1, BAAN, tex=False).char(0, 0), True, False)
+add('BAAN_STREEP', drawn(1, 1, ['oooo', 'oooo', 'oooo', 'llll', 'llll', 'oooo', 'oooo', 'oooo'], tex=False).char(0, 0),
+    True, False)
+add('BAAN_KOP', drawn(1, 1, ['lolo', 'lolo', 'lolo', 'lolo', 'lolo', 'lolo', 'lolo', 'oooo'], tex=False).char(0, 0),
+    True, False)
+frames_of('BAANN', 1, 1, [['oooo', 'odoo', 'oooo', 'llll', 'oooo', 'oooo', 'oooo', 'oooo'],
+                          ['oooo', 'oooo', 'oooo', 'llll', 'oooo', 'oooo', 'oooo', 'oooo']], True, False, shift=4)
+frames_of('BAANZ', 1, 1, [['oooo', 'oooo', 'oooo', 'oooo', 'llll', 'oooo', 'oodo', 'oooo'],
+                          ['oooo', 'oooo', 'oooo', 'oooo', 'llll', 'oooo', 'oooo', 'oooo']], True, False, shift=4)
+
+
+# -- hangaar (4 x 3): halfrond golfplaten dak met ribben, grote donkere deur, schaduw
+def _hangar():
+    g = Grid(16, 24)
+    for y in range(1, 15):
+        for x in range(0, 16):
+            t = x / 15.0
+            hgt = math.sin(math.pi * t)                           # dwarsdoorsnede van het dak
+            if y >= 1:
+                c = 'l' if hgt > 0.75 and x < 9 else ('g' if hgt > 0.35 else 'o')
+                if x == 15: c = 'o'
+                g.put(x, y, c)
+        if y % 3 == 0:
+            g.line(1, y, 14, y, 'o')                              # ribben
+    g.line(0, 0, 15, 0, '.')
+    for x in range(1, 15):
+        g.put(x, 1, 'l' if x < 12 else 'g')
+    g.rect(0, 15, 15, 15, 'o')
+    for y in range(16, 22):                                      # voorgevel
+        for x in range(16):
+            g.put(x, y, 'l' if x in (0, 1) else ('o' if 2 <= x <= 13 else 'g'))
+    for y in range(16, 22):
+        g.put(7, y, 'g')                                         # naad tussen de deuren
+    g.put(15, 16, 'o'); g.put(15, 21, 'o')
+    g.rect(0, 22, 15, 22, 'o')
+    for x in range(1, 16, 2):
+        g.put(x, 23, 'o')
+    return g.rows()
+add_canvas('HANGAAR', drawn(4, 3, _hangar()), False, True)
+
+# -- windzak (1 x 1, 4 beelden)
+_paal = ['o...', 'o...', 'o...', 'oo..', '.o..']
+frames_of('WINDZAK', 1, 1, [['oddl', 'odld', 'o..d'] + _paal, ['oddl', 'oldd', 'o...'] + _paal,
+                            ['oddd', 'olld', 'o...'] + _paal, ['odd.', 'oldl', 'o..d'] + _paal], False, False, shift=3)
+
+# -- loopgraaf (horizontaal, met begin en eind), prikkeldraad
+add('GRAAF', drawn(1, 1, ['....', 'llll', 'oooo', 'oooo', 'oolo', 'oooo', 'gggg', '....']).char(0, 0), True, False)
+add('GRAAF_L', drawn(1, 1, ['....', '.lll', 'looo', 'looo', 'lolo', '.ooo', '.ggg', '....']).char(0, 0), True, False)
+add('GRAAF_R', drawn(1, 1, ['....', 'll..', 'ooo.', 'oooo', 'oloo', 'ooo.', 'gg..', '....']).char(0, 0), True, False)
+add('DRAAD', drawn(1, 1, ['....', '.l.l', 'l.lo', 'olo.', '.olo', 'o.o.', '....', '....']).char(0, 0), False, False)
+
+
+# -- bunker (3 x 2): betonnen koepel, schietgleuf, schaduw
+def _bunker():
+    g = Grid(12, 16)
+    for y in range(16):
+        for x in range(12):
+            dx, dy = (x - 5.5) / 5.8, (y - 6.5) / 6.0
+            r = dx * dx + dy * dy
+            if r <= 1:
+                light = -dx * 0.6 - dy * 0.8
+                g.put(x, y, 'l' if light > 0.25 else ('g' if light > -0.35 else 'o'))
+    g.line(2, 9, 9, 9, 'o')                                       # schietgleuf
+    g.line(3, 10, 8, 10, 'o')
+    for x in range(3, 12):
+        g.put(x, 13, 'o')
+    for x in range(4, 12, 2):
+        g.put(x, 14, 'o')
+    return g.rows()
+add_canvas('BUNKER', drawn(3, 2, _bunker()), False, True)
+
+
+# -- grote krater (2 x 2): rand licht linksboven, binnenkant omgekeerd
+def _krater():
+    g = Grid(8, 16)
+    for y in range(16):
+        for x in range(8):
+            dx, dy = (x - 3.5) / 3.9, (y - 7.5) / 7.2
+            r = math.hypot(dx, dy)
+            if r <= 1:
+                if r > 0.72:
+                    g.put(x, y, 'l' if (dx + dy) < 0 else 'o')
+                else:
+                    g.put(x, y, 'o' if (dx + dy) < 0.2 else ('g' if (dx + dy) < 0.7 else 'l'))
+    return g.rows()
+add_canvas('KRATERG', drawn(2, 2, _krater()), True, False)
+
+# -- dode, verbrande boom (2 x 3)
+DOODBOOM = ['..o.....',
+            '..o...o.',
+            'o.o..o..',
+            '.oo.o...',
+            '..olo..o',
+            '..lo..o.',
+            'o.lo.o..',
+            '.olooo..',
+            '..lo....',
+            '..lo....',
+            '..lo....',
+            '..lo....',
+            '..lo....',
+            '..lo....',
+            '..loo...',
+            '.lloo...',
+            'oloooo..',
+            '..oooo.o',
+            '........',
+            '........',
+            '........',
+            '........',
+            '........',
+            '........']
+add_canvas('DOODBOOM', drawn(2, 3, DOODBOOM), False, True,
+           walkmask=[[True, True], [False, True], [True, True]])
+# -- helm op een geweer (1 x 1)
+add('HELMKRUIS', drawn(1, 1, ['.ll.', 'llgo', 'oooo', '.lo.', '.lo.', '.lo.', 'olo.', '.oo.']).char(0, 0), False, False)
+
+
+# -- jaknikker (3 x 2, 4 beelden): bok, balk die op en neer gaat, paardenhoofd, contragewicht
+def _jak(a):
+    g = Grid(12, 16)
+    g.rect(0, 13, 11, 13, 'o')                                    # fundament
+    g.rect(1, 12, 10, 12, 'l')
+    for x in range(1, 12, 2):
+        g.put(x, 14, 'o')
+    px, py = 6.5, 3.5                                             # draaipunt op de bok
+    g.line(4, 11, px, py, 'l'); g.line(9, 11, px, py, 'o')       # bok
+    g.line(5, 8, 8, 8, 'o')
+    ang = a
+    dx, dy = math.cos(ang), math.sin(ang)
+    hx, hy = px - 5.5 * dx, py - 5.5 * dy                         # paardenhoofd links
+    cx, cy = px + 4.0 * dx, py + 4.0 * dy                         # contragewicht rechts
+    g.line(hx, hy, cx, cy, 'o')
+    g.line(hx, hy - 1, px, py - 1, 'l')
+    for ex in (-0.5, 0.5):
+        g.line(hx - 0.5, hy - 1.5 + ex * 2, hx - 0.5, hy + 1.5 + ex * 2, 'l')
+    g.rect(int(round(cx)) - 1, int(round(cy)), int(round(cx)) + 1, int(round(cy)) + 2, 'o')
+    g.line(hx - 0.5, hy + 2, 0.5, 11, 'g')                        # stang naar de put
+    g.put(0, 11, 'o'); g.put(1, 11, 'o')
+    return g.rows()
+frames_of('JAKNIKKER', 3, 2, [_jak(a) for a in (-0.32, 0.0, 0.32, 0.0)], False, True, shift=3)
+
+# -- fakkel (1 x 2): pijp met een vlam erboven (4 beelden), wit vuur en donkere rook
+_pijp = ['.lo.', '.lo.', '.lo.', '.lo.', '.lo.', 'llo.', 'oooo', '.o.o']
+frames_of('FAKKEL', 1, 2, [['o...', '.oo.', '.l..', 'll..', '.ll.', 'lll.', '.l..', '.lo.'] + _pijp,
+                           ['.o..', 'o...', '..l.', '.ll.', 'lll.', '.ll.', '.l..', '.lo.'] + _pijp,
+                           ['..o.', '.o..', '.l..', '.ll.', 'll..', 'lll.', '.l..', '.lo.'] + _pijp,
+                           ['....', '..oo', '.o..', '.l..', '.ll.', 'lll.', '.l..', '.lo.'] + _pijp],
+          False, True, shift=2)
+
+# -- pijpleiding (horizontaal, met flens; verticaal)
+add('PIJP', drawn(1, 1, ['....', '....', 'llll', 'gggg', 'oooo', '.o.o', '....', '....'], tex=False).char(0, 0), True, False)
+add('PIJPF', drawn(1, 1, ['....', '.lo.', 'llol', 'ggog', 'oooo', '.ooo', '....', '....'], tex=False).char(0, 0), True, False)
+add('PIJPV', drawn(1, 1, ['.lgo', '.lgo', '.lgo', '.lgo', '.lgo', '.lgo', '.lgo', '.lgo'], tex=False).char(0, 0), True, False)
+# -- zandribbels (woestijn) en een uitgebrande jeep (2 x 1)
+add('DUIN', drawn(1, 1, ['....', '..ll', '.l.o', 'lo..', 'o...', '....', '....', '....']).char(0, 0), True, False)
+add('DUIN2', drawn(1, 1, ['....', '....', 'll..', '..lo', '...o', '..l.', '.lo.', '.o..']).char(0, 0), True, False)
+add_canvas('JEEP', drawn(2, 1, ['.oooooo.', 'olllgloo', 'olooooo.', 'ooolooo.', 'olooooo.', 'oolllloo',
+                                '.o.oo.o.', '........']), False, True)
+
+
+# -- radarschotel (3 x 3, doelwit): schuine schotel, hoorn in het midden, voet
+def _radar():
+    g = Grid(12, 24)
+    for y in range(24):
+        for x in range(12):
+            dx, dy = (x - 5.5) / 5.6, (y - 7.5) / 7.0
+            if dx * dx + dy * dy <= 1:
+                inner = (dx + 0.15) ** 2 + (dy + 0.1) ** 2 <= 0.55
+                rim = dx * dx + dy * dy > 0.8
+                if rim:
+                    g.put(x, y, 'l' if dx + dy < 0 else 'o')
+                elif inner:
+                    g.put(x, y, 'g' if dx + dy < 0.3 else 'l')
+                else:
+                    g.put(x, y, 'o' if dx + dy < 0 else 'l')
+    g.line(5.5, 7.5, 2.5, 3.5, 'o'); g.line(5.5, 7.5, 8.5, 3.5, 'o')
+    g.rect(5, 6, 6, 8, 'o')                                       # hoorn
+    g.rect(4, 15, 7, 18, 'o')                                     # voet
+    g.rect(4, 15, 4, 18, 'l')
+    g.rect(2, 19, 9, 20, 'o')
+    g.rect(2, 19, 9, 19, 'l')
+    for x in range(3, 12, 2):
+        g.put(x, 21, 'o')
+    return g.rows()
+add_canvas('RADAR', drawn(3, 3, _radar()), False, True, target=True)
+# -- antennemast (1 x 3)
+add_canvas('ANTENNE', drawn(1, 3, ['.l..', 'lol.', '.l..', '.lo.', 'lolo', '.lo.', '.ol.', '.lo.',
+                                   'l.lo', '.lo.', 'oolo', '.lo.', 'l.lo', '.lo.', 'oolo', '.lo.',
+                                   'l..o', 'l..o', 'lolo', 'oooo', '.ooo', '..o.', '....', '....']), False, True)
+
+
+# -- barak in de sneeuw (4 x 3): wit dak met nok, houten wand, deur en ramen
+def _barak():
+    g = Grid(16, 24)
+    for y in range(1, 11):
+        for x in range(16):
+            g.put(x, y, 'l' if y < 6 else 'g')
+    g.line(0, 5, 15, 5, 'o')                                      # nok
+    for x in range(0, 16, 5):
+        g.put(x, 3, 'g'); g.put(x + 2, 8, 'l')
+    g.rect(15, 1, 15, 10, 'o')
+    g.rect(0, 11, 15, 11, 'o')                                    # dakrand
+    for y in range(12, 19):
+        for x in range(16):
+            g.put(x, y, 'o' if x % 3 == 2 else 'g')               # planken
+    g.rect(6, 13, 9, 18, 'o')                                     # deur
+    g.rect(2, 13, 3, 15, 'l'); g.rect(12, 13, 13, 15, 'l')        # ramen (licht)
+    g.rect(0, 19, 15, 19, 'o')
+    for x in range(1, 16, 2):
+        g.put(x, 20, 'o')
+    return g.rows()
+add_canvas('BARAK', drawn(4, 3, _barak()), False, True)
+# -- sneeuwhoop (2 x 1)
+add_canvas('HOOP', drawn(2, 1, ['........', '..llll..', '.lllgggo', 'llgggggo', 'lggggooo', '.ooooo..', '........',
+                                '........']), True, False)
+# -- smeulend schroot (4 x 1, 4 beelden): de wrakken in de sneeuw roken (licht), zonder vuur
+
+
+def _rook(base, seed, fire):
+    r = random.Random(seed)
+    out = [list(row) for row in base]
+    for _ in range(7):
+        x, y = r.randrange(16), r.randrange(0, 6)
+        if out[y][x] == '.':
+            out[y][x] = 'd' if fire and r.random() < 0.7 else 'l'
+    return [''.join(row) for row in out]
+
+
+SCHROOT_ROWS = KUNST['SCHROOT']
+
+
+def _wapper(rows, ph):
+    """het doek (kolom 3-7, rij 1-5) golft: per kolom een halve of hele pixel op of neer, meer naar het eind"""
+    out = [list(r) for r in rows]
+    for x in range(3, 8):
+        dy = int(round(math.sin(ph + (x - 3) * 1.2) * (x - 2) / 3.5))
+        for y in range(0, 7):
+            src = y - dy
+            c = rows[src][x] if 0 <= src < 8 and 1 <= src <= 5 else '.'
+            out[y][x] = c
+    return [''.join(r) for r in out]
+
+
+for n in ('VLAGV', 'VLAGE'):                                     # de stok staat in de weg, het doek wappert erboven
+    frames_of(n, 2, 1, [_wapper(KUNST[n], k * math.pi / 2) for k in range(4)], False, False,
+              walkmask=[[False, True]], shift=3, tex=True)
+frames_of('SCHROOTS', 4, 1, [_rook(SCHROOT_ROWS, 50 + k, False) for k in range(4)], False, False, shift=3)
+# -- brandend schroot (het vliegveld): vuur in de vierde kleur en rook
+frames_of('SCHROOTB', 4, 1, [_rook(SCHROOT_ROWS, 70 + k, True) for k in range(4)], False, False, shift=2)
+
+
+# -- de stad: muren van baksteen, 16 varianten naar de buren (zoals het pad), met kapotte stukken
+def _muur(mask, seed):
+    """mask: 1 boven, 2 rechts, 4 onder, 8 links is ook muur"""
+    r = random.Random(seed)
+    g = Grid(4, 8)
+    up, rt, dn, lf = mask & 1, mask & 2, mask & 4, mask & 8
+    cells = set()
+    for y in range(2, 6):                                         # het midden
+        for x in range(1, 3):
+            cells.add((x, y))
+    if up:
+        cells |= {(x, y) for y in range(0, 2) for x in range(1, 3)}
+    if dn:
+        cells |= {(x, y) for y in range(6, 8) for x in range(1, 3)}
+    if lf:
+        cells |= {(x, y) for y in range(2, 6) for x in range(0, 1)}
+    if rt:
+        cells |= {(x, y) for y in range(2, 6) for x in range(3, 4)}
+    for (x, y) in cells:
+        top = (x, y - 1) not in cells
+        right = (x + 1, y) not in cells
+        c = 'd'
+        if top:
+            c = 'l'
+        elif right:
+            c = 'o'
+        elif (x + y * 3) % 5 == 0:
+            c = 'o'                                               # voegen
+        g.put(x, y, c)
+    for (x, y) in cells:                                          # slagschaduw rechtsonder
+        if (x + 1, y + 1) not in cells and g.get(x + 1, y + 1) == '.':
+            g.put(x + 1, y + 1, 'o')
+    if mask not in (0, 5, 10) and r.random() < 0.5:               # een kapotte steen
+        x, y = r.choice(sorted(cells))
+        g.put(x, y, 'o')
+    return g.rows()
+
+
+for m in range(16):
+    add(f'MUUR{m}', drawn(1, 1, _muur(m, 300 + m)).char(0, 0), False, True)
+# -- puin (2 x 1 en 1 x 1): stenen, brokken, licht en schaduw
+add_canvas('PUIN', drawn(2, 1, ['........', '..ld.l..', '.ldoldo.', 'lddolddo', 'ldolddoo', '.ooodoo.', '..o.o.o.',
+                                '........']), True, False)
+add('PUIN1', drawn(1, 1, ['....', '.l..', 'ldo.', 'ddol', '.old', '..oo', '....', '....']).char(0, 0), True, False)
+
+
+# -- uitgebrande auto (3 x 2)
+def _auto():
+    g = Grid(12, 16)
+    for y in range(2, 12):
+        for x in range(1, 11):
+            g.put(x, y, 'o')
+    g.rect(2, 4, 9, 9, 'g')                                      # het dak is weg: verkoold binnenwerk
+    g.rect(3, 5, 8, 8, 'o')
+    g.line(1, 2, 10, 2, 'l'); g.line(1, 2, 1, 11, 'l')
+    for (x, y) in ((2, 1), (8, 1), (2, 12), (8, 12)):             # wielen
+        g.rect(x, y, x + 1, y, 'o')
+    g.put(4, 6, 'd'); g.put(6, 7, 'd')                            # roest
+    for x in range(2, 12, 2):
+        g.put(x, 13, 'o')
+    return g.rows()
+add_canvas('AUTO', drawn(3, 2, _auto()), False, True)
+
+
+# -- sluipschuttersnest (2 x 2, doelwit): zandzakken in een kring, donker gat, loop, een glinsterend vizier
+def _nest(glint):
+    g = Grid(8, 16)
+    for y in range(16):
+        for x in range(8):
+            dx, dy = (x - 3.5) / 3.9, (y - 7.0) / 6.6
+            r = math.hypot(dx, dy)
+            if r <= 1:
+                if r > 0.55:
+                    g.put(x, y, 'l' if (y % 3 == 0) else ('d' if dx + dy < 0.3 else 'o'))
+                else:
+                    g.put(x, y, 'o')
+    g.line(3.5, 7, 0, 12, 'l')                                    # de loop
+    g.put(3, 6, 'l' if glint else 'o')
+    g.put(4, 6, 'l' if glint else 'o')
+    return g.rows()
+frames_of('NEST', 2, 2, [_nest(False), _nest(False), _nest(True), _nest(False)], False, True, target=True, shift=4,
+          tex=True)
 
 
 # hires-tekens voor de statusbalk (kleur-RAM < 8 = hires)
@@ -576,28 +1045,104 @@ for n, d in font.ICONS.items():                                  # iconen voor d
     HIRES['ICON_' + n] = d
     add('ICON_' + n, d, True, False)
 
-# ---------------------------------------------------------------- tekencodes, met ontdubbeling
+# ---------------------------------------------------------------- tekenbanken per missie
+# Het veld heeft maar 183 tekens. Wat in alle missies kan voorkomen (gras, pad, water, bomen, hutten, ...) staat vast
+# in de tekenset; de eigen dingen van een missie staan in een tekenbank die het spel bij de start van de missie in de
+# tekenset kopieert (codes BANK0 .. 239). BANKS: per missie de namen (zonder _x_y) van de dingen in de bank.
+BANKS = [
+    [],                                                                          # 1 oefenterrein
+    ['BOOT', 'RIET'],                                                            # 2 de rivier
+    ['TOREN', 'TENT', 'VATEN'],                                                  # 3 het kamp
+    ['KOOI', 'KOOIOPEN', 'TOREN', 'TENT', 'VUUR', 'VATEN'],                      # 4 de gijzelaars
+    ['BOOT', 'RIET', 'TOREN', 'TENT', 'VATEN'],                                  # 5 verover de vlag
+    ['VLIEGTUIG', 'TANK', 'SCHROOTB', 'BAAN', 'BAAN_STREEP', 'BAAN_KOP', 'BAANN', 'BAANZ', 'HANGAAR', 'WINDZAK',
+     'VATEN'],                                                                   # 6 het vliegveld
+    ['KRATER', 'KRATER2', 'STOMP', 'GRAAF', 'GRAAF_L', 'GRAAF_R', 'DRAAD', 'BUNKER', 'KRATERG', 'DOODBOOM',
+     'HELMKRUIS', 'VUUR'],                                                       # 7 de heuvel
+    ['BOORTOREN', 'TANK', 'JAKNIKKER', 'FAKKEL', 'PIJP', 'PIJPF', 'PIJPV', 'DUIN', 'DUIN2', 'JEEP', 'VATEN'],  # 8 olie
+    ['RADAR', 'ANTENNE', 'BARAK', 'HOOP', 'SCHROOTS', 'TANK', 'VATEN', 'TOREN'],          # 9 de sneeuw
+    [f'MUUR{m}' for m in range(16)] + ['PUIN', 'PUIN1', 'AUTO', 'NEST', 'KRATER', 'KRATER2', 'VUUR', 'STOMP',
+                                       'VATEN'],                                 # 10 de stad
+]
+# geanimeerde tekens: naam -> (beelden na het eerste, snelheid: een nieuw beeld om de 2**shift beelden)
+ANIMS = dict(ANIMS_PENDING)
+
+
+def group(n):
+    return re.sub(r'(_\d+)+$', '', n)
+
+
+BANKED = {g for b in BANKS for g in b}
+for n in ORDER:
+    if n in ANIMS:
+        assert len(ANIMS[n][0]) + 1 in (2, 4, 8), (n, 'aantal beelden: 2, 4 of 8')
+
+
+def key_of(n):
+    return (TILES[n], n) if n in ANIMS else TILES[n]          # geanimeerd: een eigen teken, nooit gedeeld
+
+
+CH_GRANAAT = BULLET0 - 1                                       # icoon granaat (statusbalk), net onder de kogels
+TOP_NAMES = ['HART'] + ['ICON_' + k for k in font.ICONS]       # vaste plek bovenin: 248-254
 codes, seen = {}, {}
+for n, c in zip(TOP_NAMES, range(BULLET0 + 8, LAST + 1)):
+    codes[n] = seen.setdefault(key_of(n), c)
+assert len(TOP_NAMES) == LAST - BULLET0 - 7
 nxt = FIRST
 for n in ORDER:
-    key = TILES[n]
+    if n in codes or group(n) in BANKED:
+        continue
+    key = key_of(n)
     if key not in seen:
-        if nxt == BULLET0:                                       # de kogeltekens overslaan
-            nxt = BULLET0 + 8
         seen[key] = nxt
         nxt += 1
     codes[n] = seen[key]
-assert nxt - 1 <= LAST, f'te veel tekens: {nxt - FIRST} (max {LAST - FIRST + 1})'
+BANK0 = nxt
+assert BANK0 < BULLET0, f'te veel vaste tekens: {BANK0 - FIRST}'
+bank_codes, bank_seen = [], []                                   # per missie: naam -> code (vast + bank); data -> code
+for i, b in enumerate(BANKS):
+    bc, bs, k = dict(codes), {}, BANK0
+    for n in ORDER:
+        if group(n) not in b:
+            continue
+        key = key_of(n)
+        if key in seen:
+            bc[n] = seen[key]
+            continue
+        if key not in bs:
+            bs[key] = k
+            k += 1
+        bc[n] = bs[key]
+    assert k <= CH_GRANAAT, f'missie {i + 1}: te veel tekens in de bank: {k - BANK0} (max {CH_GRANAAT - BANK0})'
+    n_anim = sum(1 for n in ORDER if n in ANIMS and n in bc)
+    assert n_anim <= 16, f'missie {i + 1}: {n_anim} geanimeerde tekens (max 16, spel.asm MAX_ANIM)'
+    bank_codes.append(bc)
+    bank_seen.append(bs)
 charset = bytearray(2048)
 charset[0:512] = bytes(b for g in font.FONT for b in g)
 flags = [FLAG_WALK] * 256
-for (data, fl), c in seen.items():
+for key, c in seen.items():
+    data, fl = key[0] if isinstance(key[1], str) else key
     charset[c * 8:c * 8 + 8] = bytes(data)
     flags[c] = fl
 for c in range(BULLET0, BULLET0 + 8):
     flags[c] = FLAG_WALK
+charset[CH_GRANAAT * 8:CH_GRANAAT * 8 + 8] = bytes(font.hires(
+    ['..##....', '.####...', '..##.##.', '.####...', '######..', '######..', '######..', '.####...']))
 assert charset[2047] == 0
 assert [codes['GRAS0'], codes['GRASD0'], codes['GRASL0']] == [FIRST, FIRST + 1, FIRST + 2], 'merktekens gras'
+
+
+def bank_bytes(i):
+    """tekens en vlaggen van de bank van missie i (alleen wat gebruikt wordt)"""
+    n = len(bank_seen[i])
+    chars, fls = bytearray(8 * n), [0] * n
+    for key, c in bank_seen[i].items():
+        data, fl = key[0] if isinstance(key[1], str) else key
+        chars[(c - BANK0) * 8:(c - BANK0) * 8 + 8] = bytes(data)
+        fls[c - BANK0] = fl
+    return chars, fls
+
 
 # ---------------------------------------------------------------- sprites (multicolor 12 x 21, zie soldaten.py)
 #  .  doorzichtig   s  $d025 (huid)   u  eigen kleur (uniform)   k  $d026 (zwart)
@@ -621,10 +1166,66 @@ def crosshair(gap):
     return rows
 
 
+def grenade(tilt):
+    """granaat in de lucht (hires, midden op pixel (11, 10)): een eitje met een beugel, twee standen"""
+    g = [[False] * 24 for _ in range(21)]
+    body = (['.###.', '#####', '##.##', '#####', '#####', '.###.'] if not tilt else
+            ['..##..', '.####.', '######', '##.###', '.####.', '..##..'])
+    for y, row in enumerate(body):
+        for x, ch in enumerate(row):
+            g[8 + y][9 + x] = ch == '#'
+    if tilt:
+        g[7][14] = g[6][15] = True
+    else:
+        g[7][10] = g[7][11] = g[6][12] = True
+    return [''.join('X' if c else '.' for c in row) for row in g]
+
+
+def blast(stage):
+    """ontploffing (hires, wordt dubbel groot getoond): 0 flits, 1-2 vuurbal, 3 openscheurend, 4 rookwolkjes"""
+    rnd = random.Random(40 + stage)
+    g = [[False] * 24 for _ in range(21)]
+
+    def disc(cx, cy, r, keep=1.0):
+        for y in range(21):
+            for x in range(24):
+                if (x - cx) ** 2 + (y - cy) ** 2 <= r * r and rnd.random() < keep:
+                    g[y][x] = True
+    if stage == 0:
+        disc(11, 10, 3.2)
+        for a in range(8):                       # stralen
+            dx, dy = math.cos(a * math.pi / 4), math.sin(a * math.pi / 4)
+            for k in range(4, 8):
+                g[round(10 + dy * k)][round(11 + dx * k)] = True
+    elif stage in (1, 2):
+        r = 6.5 if stage == 1 else 9
+        for a in range(14):                      # gerafelde rand
+            ang = a * 2 * math.pi / 14 + rnd.random() * 0.3
+            disc(11 + math.cos(ang) * r * 0.75, 10 + math.sin(ang) * r * 0.7, 2.6 + rnd.random() * 1.2)
+        disc(11, 10, r * 0.8, 0.92 if stage == 1 else 0.75)
+        for _ in range(4 + stage * 2):           # gaten erin
+            cx, cy = rnd.randint(5, 17), rnd.randint(4, 16)
+            for y, x in ((cy, cx), (cy, cx + 1), (cy + 1, cx)):
+                g[y][x] = False
+    elif stage == 3:
+        for a in range(7):                       # de bal scheurt open in wolkjes
+            ang = a * 2 * math.pi / 7 + 0.3
+            disc(11 + math.cos(ang) * 7, 10 + math.sin(ang) * 6.5, 2.8, 0.85)
+        disc(11, 10, 3, 0.35)
+    else:
+        for a in range(6):                       # rookwolkjes drijven uiteen
+            ang = a * 2 * math.pi / 6 + 0.6
+            disc(11 + math.cos(ang) * 8.5, 9 + math.sin(ang) * 7.5, 2, 0.6)
+    return [''.join('X' if c else '.' for c in row) for row in g]
+
+
 SPRITES = [('VIZIER', crosshair(4), 'hires'), ('VIZIER_VUUR', crosshair(2), 'hires')]
 for prefix, frames in (('T', soldaten.SQUAD), ('V', soldaten.ENEMY)):
     for name, fr in zip(soldaten.NAMES, frames):
         SPRITES.append((f'{prefix}_{name}', fr, 'mc'))
+SPRITES += [('GRANAAT0', grenade(False), 'hires'), ('GRANAAT1', grenade(True), 'hires')]
+SPRITES += [(f'BOEM{i}', blast(i), 'hires') for i in range(5)]
+assert len(SPRITES) <= 64, 'sprites $2000-$2fff; op $3000 begint de menutekenset'
 assert len(SPRITES) <= 64
 
 SPIX = {'.': 0, 's': 1, 'u': 2, 'k': 3}
@@ -644,13 +1245,43 @@ for name, rows, kind in SPRITES:
 os.makedirs(OUT, exist_ok=True)
 open(os.path.join(OUT, 'charset.bin'), 'wb').write(charset)
 open(os.path.join(OUT, 'sprites.bin'), 'wb').write(sprites)
-json.dump(codes, open(os.path.join(OUT, 'tiles.json'), 'w'), indent=0)
+json.dump({'bank0': BANK0, 'missions': len(BANKS), 'codes': bank_codes,
+           'bankdata': [list(bank_bytes(i)[0]) for i in range(len(BANKS))]},
+          open(os.path.join(OUT, 'tiles.json'), 'w'), separators=(',', ':'))
+
+
+def anim_frames(n):
+    return [list(TILES[n][0])] + [list(f) for f in ANIMS[n][0]]
+
+
+with open(os.path.join(OUT, 'banks.inc'), 'w') as f:
+    f.write('// gemaakt door tools/gfx.py — niet met de hand wijzigen\n')
+    f.write('// per missie: de tekens en vlaggen van de bank (naar CHARSET + BANK0 * 8 en charFlags + BANK0), en de\n')
+    f.write('// geanimeerde tekens: code, shift (een nieuw beeld om de 2^shift beelden), aantal beelden - 1, beelden\n')
+    for i in range(len(BANKS)):
+        chars, fls = bank_bytes(i)
+        f.write(f'bankChars{i}:\n')
+        for k in range(0, len(chars), 16):
+            f.write('        .byte ' + ', '.join(str(v) for v in chars[k:k + 16]) + '\n')
+        f.write(f'bankFlags{i}: .byte ' + (', '.join(str(v) for v in fls) if fls else '0') + '\n')
+        f.write(f'animList{i}:\n')
+        for n in ORDER:
+            if n in ANIMS and n in bank_codes[i]:
+                f.write(f'        .byte {bank_codes[i][n]}, {ANIMS[n][1]}, {len(ANIMS[n][0])}, <anim_{n}, >anim_{n}\n')
+        f.write('        .byte 0\n')
+    for n in ORDER:
+        if n in ANIMS:
+            f.write(f'anim_{n}: .byte ' + ', '.join(str(v) for fr in anim_frames(n) for v in fr) + '\n')
+    for k, fmt in (('bankCLo', '<bankChars{}'), ('bankCHi', '>bankChars{}'), ('bankFLo', '<bankFlags{}'),
+                   ('bankFHi', '>bankFlags{}'), ('animLo', '<animList{}'), ('animHi', '>animList{}')):
+        f.write(f'{k}: .byte ' + ', '.join(fmt.format(i) for i in range(len(BANKS))) + '\n')
+    f.write('bankCount: .byte ' + ', '.join(str(len(bank_seen[i])) for i in range(len(BANKS))) + '\n')
 water_codes = [codes[n] for n, _, _ in WATER_NAMES]
 with open(os.path.join(OUT, 'gfxconst.inc'), 'w') as f:
     f.write('// gemaakt door tools/gfx.py — niet met de hand wijzigen\n')
     for n in ['GRAS0', 'GRASD0', 'GRASL0', 'LIJN', 'BLOK', 'HART'] + ['ICON_' + k for k in font.ICONS]:
         f.write(f'.const CH_{n} = {codes[n]}\n')
-    f.write(f'.const CH_KOGEL0 = {BULLET0}\n')
+    f.write(f'.const CH_GRANAAT = {CH_GRANAAT}\n.const CH_KOGEL0 = {BULLET0}\n.const BANK0 = {BANK0}\n.const BANK_MISSIONS = {len(BANKS)}\n')
     f.write(f'.const CH_WATER0 = {min(water_codes)}\n.const WATER_COUNT = {len(set(water_codes))}\n')
     for i, (name, _, _) in enumerate(SPRITES):
         f.write(f'.const SPR_{name} = {i}\n')
@@ -688,14 +1319,20 @@ def write_png(path, w, h, px):
 
 if __name__ == '__main__':
     Z = 3
-    ncodes = nxt - FIRST
     cols = 24
-    rows_t = (ncodes + cols - 1) // cols
+    pos, items = 0, []
+    for key, c in sorted(seen.items(), key=lambda kv: kv[1]):
+        items.append((pos, key[0] if isinstance(key[1], str) else key)); pos += 1
+    for i in range(len(BANKS)):                                  # elke bank op een nieuwe regel
+        pos = (pos + cols - 1) // cols * cols
+        for key, c in sorted(bank_seen[i].items(), key=lambda kv: kv[1]):
+            items.append((pos, key[0] if isinstance(key[1], str) else key)); pos += 1
+    ncodes = len(seen)
+    rows_t = (pos + cols - 1) // cols
     W = cols * 8 * Z
-    H = rows_t * 8 * Z + 8 + 2 * 21 * Z + 8
+    H = rows_t * 8 * Z + 8 + 3 * 22 * Z + 8
     img = [[(30, 30, 30)] * W for _ in range(H)]
-    for (data, fl), c in seen.items():
-        i = c - FIRST
+    for i, (data, fl) in items:
         ox, oy = (i % cols) * 8 * Z, (i // cols) * 8 * Z
         hires = data in [tuple(d) for d in HIRES.values()]
         for r in range(8):
@@ -729,4 +1366,5 @@ if __name__ == '__main__':
                         if y < H and x < W:
                             img[y][x] = rgb
     write_png(os.path.join(OUT, 'preview.png'), W, H, img)
-    print(f'{ncodes} tekens ({FIRST}-{nxt - 1}), {len(SPRITES)} sprites ({len(sprites)} bytes)')
+    print(f'{ncodes} vaste tekens ({FIRST}-{BANK0 - 1} en {BULLET0 + 8}-{LAST}), bank {BANK0}-{BULLET0 - 1}: '
+          + ', '.join(str(len(b)) for b in bank_seen) + f'; {len(SPRITES)} sprites ({len(sprites)} bytes)')

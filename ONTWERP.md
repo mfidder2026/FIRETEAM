@@ -26,10 +26,17 @@ hebben Engelse namen (Jack, Tommy, Owen, ...). Rangen: private, corporal, sergea
 | | Joystick (poort 2) | Toetsenbord |
 |---|---|---|
 | Vizier bewegen | stuurknuppel | W A S D |
-| Team loopt naar het vizier | vuur kort indrukken (korter dan 10 beelden) | RETURN |
-| Schieten op het vizier | vuur ingedrukt houden | SPATIE |
+| Team loopt naar het vizier | vuur kort indrukken (korter dan 10 beelden) | RETURN kort |
+| Schieten op het vizier | vuur ingedrukt houden | RETURN vast |
+| Handgranaat naar het vizier | — | SPATIE |
 
 Het vizier versnelt als je de richting langer vasthoudt.
+
+Handgranaten (`granaat.asm`): zes per missie, één tegelijk in de lucht. Hij vliegt in 32 beelden in een boog van de
+hand van de leider naar het vizier (over muren heen) en ontploft daar 32 beelden lang op sprite 0, dubbel groot:
+flits, gele vuurbal, oranje, rood, rook (`BOEM0-4`). Vijanden binnen 14 x 11 eenheden vallen; een doelwit dat zo dicht
+bij de klap ligt krijgt 4 treffers. Het eigen team raakt hij niet. Statusbalk rij 1: granaaticoon (teken 239, net
+boven de tekenbank) met de voorraad, daarna de vlag en het missienummer.
 
 ## Regels
 
@@ -42,11 +49,14 @@ Het vizier versnelt als je de richting langer vasthoudt.
     onderste rij tekens in de kaart) en twee gijzelaars lopen achter het team aan (sprites van vijand 2 en 3, wit; in
     die tijd zijn er hoogstens twee vijanden tegelijk). Dan terug naar de landingsplaats (punt B).
   - **VLAG** (5): bij de vijandelijke vlag (A) gaat de vlag mee (lege mast), dan terug naar onze basis (B).
-  - **VERNIETIG** (6): doelwitten zijn tekens met `FLAG_TARGET`. Een kogel van het team die erop stopt, zoekt het
+  - **VERNIETIG** (6, 9, 10): doelwitten zijn tekens met `FLAG_TARGET`. Een kogel van het team die erop stopt, zoekt het
     doelwit (rechthoek in eenheden), haalt een treffer van de teller; bij nul wordt het schroot (een eigen
     kaartwijziging per doelwit) met een ontploffing.
   - **HOUD** (7): de tijd (30 s) loopt alleen terwijl de leider op de top (A) staat; daarna gaat onze vlag omhoog.
   - **VEROVER** (8): eerst alle vijanden, dan naar de oliebron (A).
+- Sluipschutters (missie 10, `sluip.asm`): doelwitten met `tgtSnipe`. Om de 70-133 beelden schiet een nest dat nog
+  heel is op een soldaat binnen 80 x 56 eenheden (een gewone vijand: 56 x 44), op de borst (hooguit 2 eenheden
+  ernaast) en met een lange kogel. De kogel begint net buiten het nest aan de kant van de soldaat; muren houden hem tegen.
 - Een kaartwijziging is een lijst (hoog, laag, teken) in de kaartbuffer; daarna tekent het spel het veld opnieuw.
 - Een melding (bijvoorbeeld "VLAG BUIT!") staat 3 seconden op rij 1 van de statusbalk.
 - Vijanden schieten alleen als ze in beeld zijn en dichtbij genoeg staan.
@@ -75,11 +85,11 @@ Het vizier versnelt als je de richting langer vasthoudt.
 |---|---|
 | `$02`–`$19` | zeropage (het spel keert nooit terug naar BASIC) |
 | `$0400`–`$07e7` | scherm |
-| `$0801`–`$1fff` | BASIC-regel, ingang op `$0810`, IRQ en de missie (`spel.asm`); nu tot `$1e66` |
-| `$2000`–`$29ff` | 40 sprites (pointer 128 en verder); plaats tot `$2fff` (64 sprites) |
+| `$0801`–`$1fff` | BASIC-regel, ingang op `$0810`, IRQ en de missie (`spel.asm`); nu tot `$1f89` (bijna vol: nieuwe code gaat in de data) |
+| `$2000`–`$2bbf` | 47 sprites (pointer 128 en verder; de laatste 7: granaat en ontploffing); plaats tot `$2fff` (64 sprites) |
 | `$3000`–`$37ff` | menutekenset: 0–63 eigen letters, 64–149 logo, hoge letters, kader, iconen (`tools/logo.py`) |
-| `$3800`–`$3fff` | speltekenset: 0–63 eigen letters, 64–239 en 248–251 terrein, missiedingen en iconen, 240–247 kogels |
-| `$4000`–`$a2fa` | data (tekentabellen, teksten, acht kaarten, muziek), daarna `schermen.asm`, `hulp.asm` en `doel.asm`. Dit loopt voorbij `$a000`: het spel zet daarom bij de start de BASIC-ROM uit (`$01 = $36`) |
+| `$3800`–`$3fff` | speltekenset: 0–63 eigen letters, 64–195 vaste terreintekens, 196–238 de tekenbank van de missie, 239 het granaaticoon, 240–247 kogels, 248–254 iconen |
+| `$4000`–`$baf1` | data (tekentabellen, tekenbanken en animaties, teksten, tien kaarten, muziek), daarna `schermen.asm`, `hulp.asm`, `doel.asm`, `sluip.asm` en `granaat.asm`. Dit loopt voorbij `$a000`: het spel zet daarom bij de start de BASIC-ROM uit (`$01 = $36`) |
 | `$c000`–`$cbff` | kaartbuffer van de lopende missie |
 
 ## Helikopterscène (intro)
@@ -120,8 +130,11 @@ Na de scène gebruiken de tekstregels van de intro (titel, ondertitel, scrolltek
 - **Statusbalk**: hires (alle 16 kleuren). Rij 0: per soldaat een helm (groen of rood), naam en treffers.
   Rij 1: iconen met vijanden over (bij VERNIETIG: doelen, bij HOUD: seconden), rekruten en missie.
 - **Terrein**: multicolor-tekens in aardse kleuren. Achtergrond groen (5), `$d022` lichtgroen (13) voor licht,
-  `$d023` donkerbruin (9) voor schaduw, aarde en hout, kleur-RAM blauw (6) alleen voor water. De woestijn (missie 8)
-  heeft eigen kleuren: zand geel (7), licht wit (1), donker bruin (9); de kogels van het team zijn daar zwart. Het licht valt overal
+  `$d023` donkerbruin (9) voor schaduw, aarde en hout, kleur-RAM (de vierde kleur, per missie, alleen 0–7) blauw (6)
+  voor water, geel (7) voor vuur en lampjes waar geen water is (missies 4, 6, 7), cyaan (3) voor het ijs (9), rood (2)
+  voor bakstenen en vuur in de stad (10). Eigen kleuren: woestijn (8) zand geel (7), licht wit (1), donker bruin (9),
+  zwarte kogels; sneeuw (9) lichtgrijs (15), wit (1), donkergrijs (11); stad (10) grijs (12), lichtgrijs (15),
+  donkergrijs (11). Het licht valt overal
   van linksboven; alles werpt een (gerasterde) slagschaduw naar rechtsonder. Geen omlijningen.
   - Gras: een doorlopende textuur van sprieten en plukjes (licht boven, donker eronder) in drie tinten: gewoon,
     donker (dik gras, rond bomen) en licht (droog). `maps.py` legt vlekken van een tint op grotere schaal met ruis;
@@ -131,10 +144,22 @@ Na de scène gebruiken de tekstregels van de intro (titel, ondertitel, scrolltek
   - Bomen: trossen bladeren met elk een lichte en een donkere kant (twee loofbomen, boompje, den, palm), struik.
   - Hut met rieten dak, bamboe muur en donkere deuropening; zandzakken in verband; hek van paaltjes met
     draad; kisten; keien; houten brug met leuning.
+  - **Tekenbanken**: het veld heeft 183 tekens. Wat overal kan voorkomen staat vast in de tekenset (64–195 en
+    248–254); de eigen dingen van een missie staan in een bank van hoogstens 44 tekens die het spel bij de start van
+    de missie naar 196–239 kopieert, met hun vlaggen (`gfx.py` `BANKS`, `banks.inc`, `loadBank`). Zo hebben
+    wachttorens, tenten, kampvuren, roeiboten, riet, landingsbaan, hangaars, windzak, bunker, loopgraven,
+    prikkeldraad, dode bomen, jaknikkers, fakkel, pijpleiding, radarschotels, barakken, stadsmuren, puin,
+    autowrakken en sluipschuttersnesten allemaal plaats.
+  - **Animaties** (`gfx.py` `ANIMS`, `animTiles`): een teken met 2, 4 of 8 beelden krijgt om de 2^shift beelden een
+    nieuw beeld (alleen als het verandert): wapperende vlaggen, kampvuren, knipperende lampjes langs de
+    landingsbaan, de windzak, brandende (vliegveld) en rokende (sneeuw) wrakken, de jaknikkers, de fakkel bij de
+    oliebron en het glinsterende vizier in een sluipschuttersnest. Hoogstens 16 per missie.
+  - Kaarten inpakken: `$ff`, aantal, teken voor lange herhalingen en 240–253 voor "het vorige teken nog 2–15 keer".
 - **Soldaten** (`tools/soldaten.py`): multicolor-sprites van 12×21 met echte verhoudingen: hoofd 3 rijen, romp 6,
   benen 7 (ruim vijf hoofden hoog), smalle schouders. Uniform in de spritekleur, huid `$d025` (10), schaduw,
   laarzen en geweer `$d026` (zwart; op de zwarte menu's donkergrijs). Team: kaki (8) met helm; vijand: veldgrijs
-  (12) met pet. Een kleine slagschaduw bij de voeten. Per richting drie loopbeelden en een schiethouding (de schutter
+  (12) met pet. Per missie anders (`kleding` in `maps.py`): in de sneeuw wit (1) met donkergrijze (11) schaduw als
+  wit-grijze camouflage, in de stad een donkerblauwe (6) vijand. Een kleine slagschaduw bij de voeten. Per richting drie loopbeelden en een schiethouding (de schutter
   draait naar het vizier); doodgaan in drie stappen: geraakt, op de knieën, plat liggend (even lang als staand).
   De pas blijft klein: een multicolor-pixel is twee pixels breed, dus de voeten staan hooguit zo ver uit elkaar als het
   lijf breed is. Ook bij het schieten staan de voeten op schouderbreedte.

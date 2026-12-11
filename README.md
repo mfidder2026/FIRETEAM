@@ -34,11 +34,14 @@ RUN
 2. **Title screen**: logo, attack march and marching soldiers. Press fire to begin.
 3. **Briefing**: the mission and your team.
 4. **Mission**: the battlefield scrolls with your team. Move the crosshair with the joystick or W A S D.
-   - **Tap fire** or press **RETURN**: the team moves to the crosshair.
-   - **Hold fire** (a little longer than a tap) or hold **SPACE**: the team fires yellow tracers at the crosshair.
+   - **Tap fire** or **RETURN**: the team moves to the crosshair.
+   - **Hold fire** or **RETURN** (a little longer than a tap): the team fires yellow tracers at the crosshair.
+   - **SPACE**: the leader lobs a hand grenade at the crosshair, over walls. It explodes where it lands: nearby enemies
+     go down and targets (a sniper nest, a tank, a radar dish) take heavy damage. Six grenades per mission (the green
+     icon in the status bar); it does not hurt your own team.
 5. **Debriefing**: fallen soldiers are replaced from a pool of 30 recruits. No recruits left: game over.
 
-Eight missions, each with its own objective:
+Ten missions, each with its own objective:
 
 | # | Mission | Objective |
 |---|---|---|
@@ -50,6 +53,8 @@ Eight missions, each with its own objective:
 | 6 | The airfield | shoot up three parked planes and two fuel tanks (each takes several hits) |
 | 7 | Hamburger Hill | take the bombed hilltop and hold it for 30 seconds while the enemy keeps coming |
 | 8 | Operation Desert Storm | in the desert: take out the guards, then capture the oil well |
+| 9 | Operation Polar Bear | in the snow, in white-grey camouflage: blow up both radar dishes and the fuel tanks |
+| 10 | The ruins | in a bombed-out city: take out the snipers in their nests; they shoot from afar and accurately, walls give cover |
 
 The status bar shows what is left: enemies, targets or seconds. Soldiers earn a star for every three kills and rise from
 private to corporal, sergeant and lieutenant.

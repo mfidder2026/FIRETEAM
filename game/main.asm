@@ -25,12 +25,12 @@
 // taal: standaard Nederlands; -define ENGLISH bouwt de Engelse versie (teksten_en.asm, Engelse missieteksten).
 // De posities hieronder hangen af van de lengte van een woord.
 #if ENGLISH
-.const HUD_FLAG_COL = 28                    // vlag voor "MISSION" (een letter langer dan "MISSIE")
 .const BRIEF_DIGIT_COL = 10                 // het grote missienummer achter "MISSION"
 #else
-.const HUD_FLAG_COL = 29
 .const BRIEF_DIGIT_COL = 9
 #endif
+.const GREN_COL = 29                        // statusbalk rij 1: granaaticoon, 2 verder de voorraad
+.const HUD_FLAG_COL = 35                    // vlag, 3 verder het missienummer (kolom 38)
 
 // zeropage ($02-$3f: het spel keert nooit terug naar BASIC)
 .label ptr   = $02
@@ -264,6 +264,7 @@ rowHi:      .fill 25, >[SCREEN + i * 40]
 
 *= DATA "Data"
 #import "gfx/gfxtab.inc"
+#import "gfx/banks.inc"              // tekenbanken en animaties per missie (gfx.py)
 #if ENGLISH
 #import "teksten_en.asm"
 #else
@@ -275,7 +276,10 @@ rowHi:      .fill 25, >[SCREEN + i * 40]
 #import "schermen.asm"
 #import "hulp.asm"
 #import "doel.asm"                  // de opdracht van een missie
+#import "sluip.asm"                 // sluipschutters (missie 10)
+#import "granaat.asm"               // handgranaten (SPATIE)
 #if AUTOTEST
 #import "autotest.asm"
 #endif
 .errorif * > MAPBUF, "data loopt de kaartbuffer in: $" + toHexString(*)
+.errorif BANK_MISSIONS != MISSION_COUNT, "gfx.py BANKS: een bank per missie"

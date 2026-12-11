@@ -5,8 +5,8 @@
 titleText:
         TXT(1, 6, 7, "*** EEN TEAM. EEN DOEL. ***")
         TXT(9, 2, 1, "JOYSTICK POORT 2 OF TOETSEN W A S D")
-        TXT(11, 2, 3, "VUUR KORT / RETURN: TEAM LOOPT NAAR")
-        TXT(12, 2, 3, "HET VIZIER. VUUR VAST / SPATIE: VUUR")
+        TXT(11, 2, 3, "VUUR/RETURN KORT: TEAM LOOPT NAAR HET")
+        TXT(12, 2, 3, "VIZIER. VAST: VUUR. SPATIE: GRANAAT")
         TXT(14, 8, 7, "" + MISSION_COUNT + " MISSIES   30 REKRUTEN")
         TXT(21, 14, 1, "DRUK OP VUUR")
         TXT(23, 4, 4, "EEN EIGEN SPEL - KICK ASSEMBLER")
@@ -63,7 +63,6 @@ overText:
 hudText:
         TXT(1, 2, 15, "VIJANDEN")
         TXT(1, 16, 15, "REKRUTEN")
-        TXT(1, 31, 15, "MISSIE")
         .byte $ff
 
 hudLblTgt:                                          // eerste woord op rij 1 bij VERNIETIG en HOUD (doel.asm)

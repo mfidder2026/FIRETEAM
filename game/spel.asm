@@ -28,6 +28,7 @@
 .label v0  = $16                // 16-bit rekenwerk
 .label v1  = $17
 .label w0  = $18
+.const MAX_ANIM = 16                // geanimeerde tekens per missie (gfx.py ANIMS)
 .label w1  = $19
 
 // ---------------------------------------------------------------- missie
@@ -42,6 +43,7 @@ playMission:
         jsr applyCamera             // eerst: het hertekenen moet de straal voorblijven
         jsr bulletChars
         jsr animWater
+        jsr animTiles
         jsr readInput
         jsr updateCursor
         jsr updateFire
@@ -50,6 +52,8 @@ playMission:
         jsr squadShoot
         jsr spawnEnemies
         jsr updateEnemies
+        jsr grenUpdate
+        jsr sniperShoot
         jsr moveBullets
         jsr moveCamera
         jsr buildSprites
@@ -87,13 +91,18 @@ missionSetup:
         lda mapHi, x
         sta ptr + 1
         jsr unpackMap
+        jsr loadBank
+        jsr grenInit
         ldx mission                 // kleuren van het terrein: per missie (de woestijn is geel)
         lda palMc1, x
         sta $d022
         lda palMc2, x
         sta $d023
-        ldx #229                    // kleur-RAM van het veld (rij 2-24): multicolor, de vierde kleur
-        lda #8 | COL_CRAM
+        ldx mission                 // kleur-RAM van het veld (rij 2-24): multicolor, de vierde kleur van de missie
+        lda palCram, x
+        ora #8
+        sta fieldCram
+        ldx #229
 !:      sta COLRAM + 80, x
         sta COLRAM + 80 + 230, x
         sta COLRAM + 80 + 460, x
@@ -173,18 +182,21 @@ missionSetup:
         sta $d01b
         lda #COL_SPR_MC1
         sta $d025
-        lda #COL_SPR_MC2
+        ldx mission                 // kleding per missie (sneeuw: wit-grijze camouflage)
+        lda palSprK, x
         sta $d026
-        lda #1
-        sta $d027
+        lda palEnemy, x
+        sta enemyCol
+        lda palSquad, x
         ldx #2
-!:      lda #COL_SQUAD
-        sta $d028, x
+!:      sta $d028, x
         dex
         bpl !-
+        lda #1
+        sta $d027
         ldx #3
-!:      lda #COL_ENEMY
-        sta $d02b, x
+        lda enemyCol
+!:      sta $d02b, x
         dex
         bpl !-
         // camera meteen op zijn plek, en het veld tekenen
@@ -213,7 +225,7 @@ missionSetup:
         jsr buildSprites
         rts
 
-// ptr -> ingepakte kaart ($ff, aantal, teken = herhaling). Uitpakken naar MAPBUF; elk GRAS0 wordt een grasvariant.
+// ptr -> ingepakte kaart ($ff, aantal, teken = herhaling; 240-253 = vorige teken nog 2-15 keer). Uitpakken naar MAPBUF; elk GRAS0 wordt een grasvariant.
 unpackMap:
         lda #<MAPBUF
         sta ptr2
@@ -225,10 +237,16 @@ unpackMap:
         lda (ptr), y
         cmp #$ff
         beq !rle+
+        cmp #240
+        bcs !rep+
         sta t0
         lda #1
         sta t1
         bne !adv+                   // altijd: A = 1 = stap in de bron
+!rep:   sbc #238                    // 240-253: het vorige teken (t0) nog 2-15 keer
+        sta t1
+        lda #1
+        bne !adv+
 !rle:   iny
         lda (ptr), y
         sta t1                      // aantal
@@ -634,16 +652,20 @@ updateHud:
         lda mission
         clc
         adc #1
-        jsr print2
+        jmp hudGren                 // en de granaten (granaat.asm)
 !done:  rts
 
 // ---------------------------------------------------------------- invoer: joystick in poort 2 en toetsenbord
-// joy: bit 0 op, 1 neer, 2 links, 3 rechts, 4 vuur (joystick).  keys: bit 0 SPATIE (schieten), bit 1 RETURN (lopen)
+// joy: bit 0 op, 1 neer, 2 links, 3 rechts, 4 vuur (joystick of RETURN).  keys: bit 0 SPATIE (granaat)
 // W A S D bewegen het vizier, net als de joystick.
 readInput:
 #if AUTOTEST
-        lda #0
-        sta keys
+        ldx #0                      // de testspeler gooit om de 128 beelden een granaat naar zijn vizier
+        lda frame
+        and #$7e                    // twee beelden: de lus kan er een overslaan
+        bne !+
+        inx
+!:      stx keys
         jmp autoJoy
 #else
         lda $dc00
@@ -696,19 +718,19 @@ readInput:
         lda #$08
         ora joy
         sta joy
-!:      lda #0
-        sta keys
-        lda t2
+!:      lda t2                      // SPATIE: granaat (keys bit 0)
         and #$10
-        beq !+
-        lda #1
+        lsr
+        lsr
+        lsr
+        lsr
         sta keys
-!:      lda t3
+        lda t3                      // RETURN: net als de vuurknop (kort lopen, vast schieten)
         and #$02
         beq !+
-        lda #2
-        ora keys
-        sta keys
+        lda #$10
+        ora joy
+        sta joy
 !:      rts
 #endif
 
@@ -819,22 +841,7 @@ updateFire:
         jsr walkToCursor
 !:      lda #0
         sta fireHeld
-!keys:  lda keys
-        and #1
-        beq !+
-        lda #1
-        sta shooting
-!:      lda keys
-        and #2
-        beq !up+
-        lda retHeld
-        bne !done+
-        lda #1
-        sta retHeld
-        jmp walkToCursor
-!up:    lda #0
-        sta retHeld
-!done:  rts
+!keys:  rts
 
 walkToCursor:
         lda curX
@@ -1144,7 +1151,7 @@ buildSprites:
         bne !+
         jsr hostSprite              // lege plek: misschien een gijzelaar (doel.asm)
         jmp !n+
-!:      lda #COL_ENEMY
+!:      lda enemyCol
         sta $d02b, x
         stx t4
         lda enX, x
@@ -1204,6 +1211,7 @@ buildSprites:
 !n:     inx
         cpx #MAX_EN
         jne !e-
+        jsr grenSprite              // sprite 0: granaat of ontploffing (granaat.asm)
         lda #1
         sta sprReady
         rts
@@ -1317,6 +1325,123 @@ animWater:
         bne !-
 !done:  rts
 
+// ---------------------------------------------------------------- tekenbank en geanimeerde tekens (gfx.py)
+// de eigen tekens van de missie (en hun vlaggen) naar CHARSET + BANK0 * 8; de animaties beginnen opnieuw
+loadBank:
+        ldx mission
+        lda bankCLo, x
+        sta ptr
+        lda bankCHi, x
+        sta ptr + 1
+        lda #<[CHARSET + BANK0 * 8]
+        sta ptr2
+        lda #>[CHARSET + BANK0 * 8]
+        sta ptr2 + 1
+        lda bankCount, x
+        sta t0
+        beq !f+
+!c:     ldy #7
+!:      lda (ptr), y
+        sta (ptr2), y
+        dey
+        bpl !-
+        lda ptr
+        clc
+        adc #8
+        sta ptr
+        bcc !+
+        inc ptr + 1
+!:      lda ptr2
+        clc
+        adc #8
+        sta ptr2
+        bcc !+
+        inc ptr2 + 1
+!:      dec t0
+        bne !c-
+!f:     lda bankFLo, x
+        sta ptr
+        lda bankFHi, x
+        sta ptr + 1
+        ldy bankCount, x
+        beq !a+
+!:      dey
+        lda (ptr), y
+        sta charFlags + BANK0, y
+        cpy #0
+        bne !-
+!a:     ldx #MAX_ANIM - 1
+        lda #$ff
+!:      sta animLast, x
+        dex
+        bpl !-
+        rts
+
+// per geanimeerd teken: beeld = (frame >> shift) and (aantal - 1); alleen kopiëren als het beeld verandert
+animTiles:
+        ldx mission
+        lda animLo, x
+        sta ptr
+        lda animHi, x
+        sta ptr + 1
+        ldx #0
+!e:     ldy #0
+        lda (ptr), y                // code; 0 = einde
+        bne !+
+        rts
+!:      sta t0
+        iny
+        lda (ptr), y                // shift
+        tay
+        lda frame
+!:      dey
+        bmi !+
+        lsr
+        bpl !-                      // altijd (na lsr is bit 7 nul)
+!:      ldy #2
+        and (ptr), y                // aantal beelden - 1
+        cmp animLast, x
+        beq !n+
+        sta animLast, x
+        asl                         // bron: beelden + 8 * beeld
+        asl
+        asl
+        ldy #3
+        clc
+        adc (ptr), y
+        sta ptr2
+        iny
+        lda (ptr), y
+        adc #0
+        sta ptr2 + 1
+        lda #0                      // doel: CHARSET + 8 * code
+        sta w1
+        lda t0
+        asl
+        rol w1
+        asl
+        rol w1
+        asl
+        rol w1
+        sta w0
+        lda w1
+        clc
+        adc #>CHARSET
+        sta w1
+        ldy #7
+!:      lda (ptr2), y
+        sta (w0), y
+        dey
+        bpl !-
+!n:     inx
+        lda ptr
+        clc
+        adc #5
+        sta ptr
+        bcc !e-
+        inc ptr + 1
+        bne !e-                     // altijd
+        
 // ---------------------------------------------------------------- einde van de missie
 // uit: A = 0 doorgaan, anders klaar (result = 1 geslaagd, 0 mislukt)
 checkEnd:
@@ -1704,7 +1829,7 @@ bulletChars:
         clc
         adc #>[COLRAM - SCREEN]
         sta ptr2 + 1
-        lda #8 | COL_CRAM
+        lda fieldCram
         ldy #0
         sta (ptr2), y
         lda redrawn                 // net hertekend: het teken staat er al goed
@@ -2257,6 +2382,7 @@ stepped:    .byte 0
 stuck:      .byte 0
 walkHold:   .byte 0
 walkAnim:   .byte 0
+animLast:   .fill MAX_ANIM, $ff
 fireHeld:   .byte 0
 retHeld:    .byte 0
 shooting:   .byte 0
@@ -2264,6 +2390,8 @@ keys:       .byte 0
 curHold:    .byte 0
 head:       .byte 0
 hudDirty:   .byte 0
+fieldCram:  .byte 8 | COL_CRAM
+enemyCol:   .byte COL_ENEMY
 hudI:       .byte 0
 killed:     .byte 0
 toSpawn:    .byte 0

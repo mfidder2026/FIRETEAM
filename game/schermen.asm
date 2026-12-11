@@ -230,7 +230,8 @@ showTeam:
         adc #42
         sta $d003, y
         ldx t5
-        lda #COL_SQUAD
+        ldy mission                 // het uniform van deze missie
+        lda palSquad, y
         sta $d028, x
         lda #[SPR_BASE + SPR_T_OMLAAG0]
         ldy sqAlive, x

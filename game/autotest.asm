@@ -198,18 +198,43 @@ autoGoal:
         cmp #OBJ_VLAG
         beq !ab+
         cmp #OBJ_HOUD
-        beq !a+
-        cmp #OBJ_VERNIETIG
-        beq !tgt+
-        cmp #OBJ_VEROVER
+        bne !nh+
+        jmp !a+
+!nh:    cmp #OBJ_VERNIETIG
+        bne !nv+
+        jmp !tgt+
+!nv:    cmp #OBJ_VEROVER
         bne !no+
         lda objStage
-        bne !a+
+        beq !no+
+        jmp !a+
 !no:    clc
         rts
 !ab:    lda objStage
+        bne !back+
+        lda autoViaX, x             // heen: eerst recht voor de doorgang, dan erdoor naar het noorden
         beq !a+
-        lda autoViaX, x             // terug over een brug? eerst opzij naar de brug, dan eroverheen naar het zuiden
+        lda autoViaS, x
+        sec
+        sbc #10
+        cmp leadY
+        bcs !a+                     // al voorbij de doorgang
+        lda autoViaX, x
+        sta autoA
+        sec
+        sbc leadX
+        bcs !+
+        eor #$ff
+        adc #1
+!:      cmp #6
+        bcs !opzij+
+        lda autoViaS, x
+        sec
+        sbc #24
+        sta autoB
+        sec
+        rts
+!back:  lda autoViaX, x             // terug over een brug? eerst opzij naar de brug, dan eroverheen naar het zuiden
         beq !b+
         lda leadY
         cmp autoViaS, x
@@ -293,12 +318,12 @@ autoGoal:
         sec
         rts
 
-// Per missie een doorgang voor de terugweg (BEVRIJD/VLAG): x van het midden en een y net ten zuiden ervan
+// Per missie een doorgang voor de heen- en terugweg (BEVRIJD/VLAG): x van het midden en een y net ten zuiden ervan
 // (eenheden, 4 per teken). 0 = recht naar B. Zie tools/maps.py:
 //   missie 4: het hek om het kamp, opening x 30..33 op rij 19 -> x 32*4, y (19+2)*4
 //   missie 5: m.bridge(46, 22, 31) -> x 47*4+2, y (31+3)*4
-autoViaX: .byte 0, 0, 0, 128, 190, 0, 0, 0
-autoViaS: .byte 0, 0, 0, 84, 136, 0, 0, 0
+autoViaX: .byte 0, 0, 0, 128, 190, 0, 0, 0, 0, 0
+autoViaS: .byte 0, 0, 0, 84, 136, 0, 0, 0, 0, 0
 .errorif autoViaS - autoViaX != MISSION_COUNT, "autoViaX: een getal per missie"
 
 autoT:  .byte 0

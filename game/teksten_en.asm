@@ -5,8 +5,8 @@
 titleText:
         TXT(1, 6, 7, "*** ONE TEAM. ONE GOAL. ***")
         TXT(9, 2, 1, "JOYSTICK PORT 2 OR KEYS W A S D")
-        TXT(11, 2, 3, "TAP FIRE / RETURN: MOVE TO CROSSHAIR")
-        TXT(12, 2, 3, "HOLD FIRE / SPACE: OPEN FIRE")
+        TXT(11, 2, 3, "TAP FIRE/RETURN: MOVE TO CROSSHAIR")
+        TXT(12, 2, 3, "HOLD: OPEN FIRE. SPACE: GRENADE")
         TXT(14, 8, 7, "" + MISSION_COUNT + " MISSIONS   30 RECRUITS")
         TXT(21, 15, 1, "PRESS FIRE")
         TXT(23, 3, 4, "AN ORIGINAL GAME - KICK ASSEMBLER")
@@ -63,7 +63,6 @@ overText:
 hudText:
         TXT(1, 2, 15, "ENEMIES")
         TXT(1, 16, 15, "RECRUITS")
-        TXT(1, 30, 15, "MISSION")
         .byte $ff
 
 hudLblTgt:                                          // first word on row 1 for DESTROY and HOLD (doel.asm)

@@ -34,12 +34,15 @@ RUN
 2. **Titelscherm**: logo, aanvalsmars en marcherende soldaten. Vuur = beginnen.
 3. **Briefing**: de missie en je team.
 4. **Missie**: het slagveld scrolt mee met je team. Beweeg het vizier met de joystick of met W A S D.
-   - **Vuur kort indrukken** of **RETURN**: het team loopt naar het vizier.
-   - **Vuur ingedrukt houden** (iets langer dan kort indrukken) of **SPATIE**: het team schiet gele lichtsporen naar het
+   - **Vuur** of **RETURN kort indrukken**: het team loopt naar het vizier.
+   - **Vuur** of **RETURN ingedrukt houden** (iets langer dan kort indrukken): het team schiet gele lichtsporen naar het
      vizier.
+   - **SPATIE**: de leider gooit een handgranaat in een boog naar het vizier, over muren heen. Waar hij landt ontploft
+     hij: vijanden in de buurt vallen en doelwitten (een sluipschuttersnest, een tank, een radarschotel) krijgen flink
+     wat schade. Zes granaten per missie (het groene icoon in de statusbalk); je eigen team raakt hij niet.
 5. **Uitslag**. Gevallen soldaten worden aangevuld uit 30 rekruten. Geen rekruten meer: game over.
 
-Acht missies, elk met een eigen opdracht:
+Tien missies, elk met een eigen opdracht:
 
 | # | Missie | Opdracht |
 |---|---|---|
@@ -51,6 +54,8 @@ Acht missies, elk met een eigen opdracht:
 | 6 | Het vliegveld | schiet drie vliegtuigen en twee brandstoftanks kapot (elk kan een paar treffers hebben) |
 | 7 | Hamburger Hill | verover de kapotgeschoten heuveltop en houd hem 30 seconden vast, terwijl de vijand blijft komen |
 | 8 | Operatie Woestijnstorm | in de woestijn: schakel de bewaking uit en neem dan de oliebron in |
+| 9 | Operatie IJsbeer | in de sneeuw, in wit-grijze camouflage: blaas de twee radarschotels en de brandstoftanks op |
+| 10 | De ruïnes | in een platgebombardeerde stad: schakel de sluipschutters in hun nesten uit; ze schieten van ver en zuiver, muren geven dekking |
 
 De statusbalk laat zien wat er nog over is: vijanden, doelen of seconden.
 
@@ -59,11 +64,11 @@ De statusbalk laat zien wat er nog over is: vijanden, doelen of seconden.
 | Map / bestand | Inhoud |
 |---|---|
 | `ONTWERP.md` | ontwerp, regels, geheugenkaart |
-| `tools/gfx.py` | tekenset (terrein) en sprites → `game/gfx/` |
+| `tools/gfx.py` | tekenset (terrein), tekenbanken en animaties per missie, sprites → `game/gfx/` |
 | `tools/soldaten.py` | de soldaten als pixeltekeningen; los gestart maakt hij `game/gfx/soldaten.png` |
 | `tools/logo.py` | het titellogo en de menutekenset → `game/gfx/menuset.bin`, `logo*.inc`, `logo.png` |
 | `tools/font.py` | de eigen letters (ook dubbel hoog), iconen en kaderstukken; los gestart: `game/gfx/font.png` |
-| `tools/maps.py` | de acht missies (64×48, als tekst) met hun opdracht → `game/maps.asm`, voorbeelden `game/gfx/kaart*.png` |
+| `tools/maps.py` | de tien missies (64×48, als tekst) met hun opdracht → `game/maps.asm`, voorbeelden `game/gfx/kaart*.png` |
 | `tools/heli.py` | de helikopterscène: landingskaart (40×98) en sprites (helikopter van bovenaf, schaduw, team) → `intro/heli_*` |
 | `tools/mars.py` | eigen muziek als MIDI: `muziek/mars.mid` (titel: aanvalsmars) en `muziek/parade.mid` (intro: parademars) |
 | `game/main.asm` | opstart, raster-IRQ, spelverloop, geheugenindeling |
@@ -71,6 +76,8 @@ De statusbalk laat zien wat er nog over is: vijanden, doelen of seconden.
 | `game/hulp.asm` | wachten, joystick, tekst (ook hoge letters), geluidjes |
 | `game/spel.asm` | de missie: scrollen, camera, team, vizier, kogels, vijanden, statusbalk |
 | `game/doel.asm` | de opdracht van een missie: kooi, vlag, doelwitten, heuvel vasthouden, gijzelaars die meelopen |
+| `game/sluip.asm` | de sluipschutters van missie 10 |
+| `game/granaat.asm` | handgranaten (SPATIE): worp in een boog, ontploffing, schade |
 | `game/teksten.asm` | alle teksten en de namen van de rekruten |
 | `game/teksten_en.asm` | hetzelfde in het Engels, met Engelse namen (bouwen met `-define ENGLISH`) |
 | `game/autotest.asm` | alleen voor testen: een "speler" die zelf de joystick bedient |
