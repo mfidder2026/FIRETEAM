@@ -1,8 +1,23 @@
-# FIRETEAM
+<p align="center"><img src="plaatjes/logo.png" alt="FIRETEAM" width="720"></p>
 
 Een eigen actiespel voor de Commodore 64, geschreven in Kick Assembler. Je bestuurt van bovenaf een team van drie
 soldaten. Het spel zit in hetzelfde genre als de bekende Amiga-klassiekers, maar alles is zelf gemaakt: de naam, de
 graphics, de kaarten, de teksten en de muziek. Er zit niets in uit een bestaand spel.
+
+**Downloaden:** [`fireteam.d64`](https://github.com/mfidder2026/FIRETEAM/releases/latest/download/fireteam.d64)
+(Nederlands) of [`fireteam_en.d64`](https://github.com/mfidder2026/FIRETEAM/releases/latest/download/fireteam_en.d64)
+(Engels), uit de [nieuwste release](https://github.com/mfidder2026/FIRETEAM/releases/latest).
+
+## Schermafdrukken
+
+| | | |
+|:---:|:---:|:---:|
+| <img src="plaatjes/heli_vlucht.png" width="300" alt="Intro: de helikopter vliegt over het oerwoud"> | <img src="plaatjes/heli_landing.png" width="300" alt="Hij landt en zet het team af"> | <img src="plaatjes/nl_intro.png" width="300" alt="Introplaatje, scrolltekst en parademars"> |
+| Intro: de helikopter vliegt over het oerwoud | Hij landt en zet het team af | Introplaatje, scrolltekst en parademars |
+| <img src="plaatjes/nl_titel.png" width="300" alt="Titelscherm met aanvalsmars"> | <img src="plaatjes/nl_briefing.png" width="300" alt="Briefing: de missie en je team"> | <img src="plaatjes/nl_missie1.png" width="300" alt="Missie 1: het oefenterrein"> |
+| Titelscherm met aanvalsmars | Briefing: de missie en je team | Missie 1: het oefenterrein |
+| <img src="plaatjes/nl_missie2.png" width="300" alt="Missie 2: de rivier"> | <img src="plaatjes/nl_missie3.png" width="300" alt="Missie 3: het vijandelijke kamp"> | <img src="plaatjes/nl_uitslag.png" width="300" alt="Uitslag: treffers, sterren en rangen"> |
+| Missie 2: de rivier | Missie 3: het vijandelijke kamp | Uitslag: treffers, sterren en rangen |
 
 ## Spelen
 
@@ -15,12 +30,13 @@ RUN
 ```
 
 1. **Intro**: eerst een helikopter die over het oerwoud vliegt, op een open plek landt en het team afzet; vuur of
-   spatie slaat dat over. Dan het plaatje, de titel, een scrolltekst en een hymne. Vuur of spatie: het spel laadt.
-2. **Titelscherm**: logo, mars en marcherende soldaten. Vuur = beginnen.
+   spatie slaat dat over. Dan het plaatje, de titel, een scrolltekst en een parademars. Vuur of spatie: het spel laadt.
+2. **Titelscherm**: logo, aanvalsmars en marcherende soldaten. Vuur = beginnen.
 3. **Briefing**: de missie en je team.
 4. **Missie**: het slagveld scrolt mee met je team. Beweeg het vizier met de joystick of met W A S D.
    - **Vuur kort indrukken** of **RETURN**: het team loopt naar het vizier.
-   - **Vuur ingedrukt houden** of **SPATIE**: het team schiet op het vizier.
+   - **Vuur ingedrukt houden** (iets langer dan kort indrukken) of **SPATIE**: het team schiet gele lichtsporen naar het
+     vizier.
 5. **Uitslag**. Gevallen soldaten worden aangevuld uit 20 rekruten. Geen rekruten meer: game over.
 
 Drie missies: het oefenterrein, de rivier (met brug) en het vijandelijke kamp.
@@ -36,7 +52,7 @@ Drie missies: het oefenterrein, de rivier (met brug) en het vijandelijke kamp.
 | `tools/font.py` | de eigen letters (ook dubbel hoog), iconen en kaderstukken; los gestart: `game/gfx/font.png` |
 | `tools/maps.py` | de drie missies (64×48, als tekst) → `game/maps.asm`, voorbeelden `game/gfx/kaart*.png` |
 | `tools/heli.py` | de helikopterscène: landingskaart (40×98) en sprites (helikopter van bovenaf, schaduw, team) → `intro/heli_*` |
-| `tools/mars.py` | eigen muziek als MIDI: `muziek/mars.mid` (titel) en `muziek/hymne.mid` (intro) |
+| `tools/mars.py` | eigen muziek als MIDI: `muziek/mars.mid` (titel: aanvalsmars) en `muziek/parade.mid` (intro: parademars) |
 | `game/main.asm` | opstart, raster-IRQ, spelverloop, geheugenindeling |
 | `game/schermen.asm` | titel, briefing, uitslag, overwinning en game over |
 | `game/hulp.asm` | wachten, joystick, tekst (ook hoge letters), geluidjes |
@@ -46,14 +62,39 @@ Drie missies: het oefenterrein, de rivier (met brug) en het vijandelijke kamp.
 | `game/autotest.asm` | alleen voor testen: een "speler" die zelf de joystick bedient |
 | `intro/` | de intro (gemaakt met `intro.py` van de skill), `intro_laad.asm` met de lader en `heli.asm` (de helikopterscène) |
 | `bouw.sh` | bouwt alles en maakt `fireteam.d64` en `fireteam_en.d64` |
-| `README.md` | korte Engelse handleiding bij de Engelse versie |
+| `plaatjes/` | het logo en de schermafdrukken in `LEESMIJ.md` en `README.md` |
+| `README.md` | Engelse handleiding bij de Engelse versie |
 
 ## Bouwen
 
-```
+### Wat je nodig hebt
+
+| Gereedschap | Waarvoor | Waar vandaan |
+|---|---|---|
+| zsh | de bouwscripts | standaard op macOS; op Linux: `sudo apt install zsh` |
+| Python 3 met [Pillow](https://pypi.org/project/pillow/) | graphics, kaarten, helikopterscène en muziek (`tools/*.py`) | `pip3 install pillow` |
+| Java 8 of nieuwer | voert Kick Assembler uit | macOS: `brew install openjdk` |
+| [Kick Assembler](http://theweb.dk/KickAssembler/) 5.x | assembleert het spel en de intro | `KickAss.jar` downloaden en `KICKASS_JAR` zetten |
+| [VICE](https://vice-emu.sourceforge.io/) | `c1541` schrijft de diskettes; met `x64sc` speel je ze | macOS: `brew install --cask vice` |
+
+Getest met Kick Assembler 5.14, OpenJDK 27, Python 3 en VICE 3.10 op macOS.
+
+### Zo bouw je
+
+```bash
+export KICKASS_JAR=/pad/naar/KickAss.jar
 ./bouw.sh          # alles, en fireteam.d64 en fireteam_en.d64
 ./bouw.sh test     # ook game/build/test.prg: het spel met de testspeler
 ```
+
+Staat `c1541` niet in je `PATH`, zet dan `C1541=/pad/naar/c1541`.
+
+Twee dingen maakt `bouw.sh` niet opnieuw; het resultaat staat in de repo:
+
+- het introplaatje (`intro/plaatje.kla`), één keer gemaakt met FLUX via `intro.py`;
+- de muziek (`game/muziek.asm` en `intro/muziek.asm`): `bouw.sh` zet `muziek/mars.mid` (titel: aanvalsmars) en
+  `muziek/parade.mid` (intro: parademars) alleen om als `muziek.py` van de C64-skill er is (`C64_SKILL=/pad/naar/map`);
+  anders blijven de versies uit de repo staan.
 
 ### Engelse versie
 
@@ -70,5 +111,3 @@ bovenaan `main.asm`.
 
 De intro heeft ook een testversie: `cd intro && ./build.sh intro_laad.asm -define AUTOTEST` laadt na een paar
 seconden vanzelf het spel, zodat je de hele keten (intro, lader, spel) in VICE kunt nalopen zonder joystick.
-
-Het introplaatje is één keer gemaakt met FLUX via `intro.py`. `bouw.sh` maakt het niet opnieuw.

@@ -200,7 +200,7 @@ def m_oefen():
     m.scatter('STRUIK', 18)
     m.scatter('ROTS', 6, spacing=1)
     m.scatter('STEEN', 12)
-    return m, dict(naam='OEFENTERREIN', start=(8, 44), vijanden=8, vuur=90,
+    return m, dict(naam='OEFENTERREIN', start=(13, 44), vijanden=8, vuur=90,
                    spawns=[(40, 6), (20, 8), (56, 18), (8, 20), (32, 16), (58, 40)],
                    brief=['VIJANDELIJKE VERKENNERS ZIJN OP', 'ONS OEFENTERREIN GEZIEN.',
                           'ZOEK ZE OP EN SCHAKEL ZE UIT.'],
@@ -226,7 +226,7 @@ def m_rivier():
     m.scatter('STRUIK', 20)
     m.scatter('ROTS', 5, spacing=1)
     m.scatter('STEEN', 10)
-    return m, dict(naam='DE RIVIER', start=(31, 44), vijanden=10, vuur=75,
+    return m, dict(naam='DE RIVIER', start=(36, 44), vijanden=10, vuur=75,
                    spawns=[(10, 6), (28, 4), (50, 10), (58, 15), (16, 14), (44, 15), (56, 34)],
                    brief=['DE VIJAND HOUDT DE BRUG BEZET.', 'STEEK DE RIVIER OVER EN MAAK',
                           'DE NOORDOEVER VRIJ.'],
@@ -255,7 +255,7 @@ def m_kamp():
     m.scatter('STRUIK', 16)
     m.scatter('ROTS', 6, spacing=1)
     m.scatter('STEEN', 8)
-    return m, dict(naam='HET KAMP', start=(32, 44), vijanden=14, vuur=60,
+    return m, dict(naam='HET KAMP', start=(36, 44), vijanden=14, vuur=60,
                    spawns=[(20, 9), (30, 8), (42, 9), (36, 14), (24, 15), (8, 20), (56, 26)],
                    brief=['ONS DOEL: HET VIJANDELIJKE KAMP.', 'ZE ZIJN MET VELEN. BLIJF IN',
                           'BEWEGING EN BLIJF BIJ ELKAAR.'],
@@ -345,7 +345,7 @@ def main():
         m, info = fn()
         grid = m.render()
         sx, sy = info['start']
-        assert codes['GRAS0'] <= grid[sy][sx] and m.kind[sy][sx] in 'gtp', (info['naam'], 'start niet op gras')
+        assert codes['GRAS0'] <= grid[sy][sx] and m.kind[sy][sx] == 'g', (info['naam'], 'start niet op gras')  # niet op het pad: daar valt het kaki weg
         for (x, y) in info['spawns']:
             assert m.kind[y][x] in 'gtp', (info['naam'], 'vijand start in', m.kind[y][x], x, y)
         flat = bytes(v for row in grid for v in row)

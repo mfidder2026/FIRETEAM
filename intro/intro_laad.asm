@@ -1,6 +1,8 @@
 // intro_laad.asm — kopie van intro.asm (intro-pakket van de skill) met één toevoeging voor FIRETEAM:
 // vuur (joystick 2) of spatie laadt het spel "SPEL" (Engels: "GAME") en start het op $0810. Zie het blok "lader" na cli.
 // Daarvoor speelt heli.asm de helikopterscène (VIC-bank 1, $5800-$8fff); daarna gaat het hieronder gewoon verder.
+// De tekstregels gebruiken het stencilschrift van het spel (tools/font.py) op $0800, de titel dubbel hoog; "LADEN..."
+// staat in VIC-bank 3 (scherm $cc00, tekens $c800), want het spel laadt over $0800 heen.
 // Hieronder de oorspronkelijke kop van intro.asm:
 // intro.asm — het intro-pakket van de skill c64-kickassembler (Kick Assembler 5, PAL). NIET zelf aanpassen:
 // intro.py schrijft instellingen.asm (teksten, kleuren, effecten) en muziek_intro.asm (muziek) en bouwt alles.
@@ -61,6 +63,17 @@ start:  sei
         sta $dc0d                   // CIA-IRQ's uit: alleen raster-IRQ's
         lda $dc0d
         jsr heliScene               // FIRETEAM: eerst de helikopterscène (heli.asm)
+        ldx #0                      // het stencilschrift naar $0800-$0bff
+!f:     lda introSet, x
+        sta $0800, x
+        lda introSet + $100, x
+        sta $0900, x
+        lda introSet + $200, x
+        sta $0a00, x
+        lda introSet + $300, x
+        sta $0b00, x
+        inx
+        bne !f-
         lda #0
         sta $d020
         sta $d021
@@ -91,10 +104,20 @@ start:  sei
         bpl !z-
         .if (INTRO_TITEL.size() > 0) {
         ldx #0
-!t:     lda titel, x
+!t:     lda titel, x                // dubbel hoog: boven teken 64 + c, onder 96 + c
+        cmp #$20
+        beq !sp+
+        ora #$40
         sta $0400 + RIJ_TITEL * 40 + INTRO_KOLOM_TITEL, x
-        lda #INTRO_P0
+        clc
+        adc #$20
+!sp:    sta $0400 + [RIJ_TITEL + 1] * 40 + INTRO_KOLOM_TITEL, x
+        cmp #$20
+        bne !+
+        sta $0400 + RIJ_TITEL * 40 + INTRO_KOLOM_TITEL, x
+!:      lda #INTRO_P0
         sta $d800 + RIJ_TITEL * 40 + INTRO_KOLOM_TITEL, x
+        sta $d800 + [RIJ_TITEL + 1] * 40 + INTRO_KOLOM_TITEL, x
         inx
         cpx #INTRO_TITEL.size()
         bne !t-
@@ -163,6 +186,12 @@ laadSpel:
         sta $c000 - 1, x
         dex
         bne !-
+!:      lda introSet, x             // en de gewone letters naar $c800 (VIC-bank 3) voor "LADEN..."
+        sta $c800, x
+        lda introSet + $100, x
+        sta $c900, x
+        inx
+        bne !-
         jmp $c000
 #if AUTOTEST
 autoT:  .byte 0, 0, 0
@@ -185,22 +214,34 @@ laderBron:
         sta $0314
         lda #$ea
         sta $0315
-        lda #$1b                    // tekststand
+        lda #$0b                    // beeld uit tot het scherm klaarstaat
         sta $d011
         lda #$c8
         sta $d016
-        lda #$15
+        lda #$32                    // scherm $cc00, tekens $c800: het stencilschrift
         sta $d018
+        lda $dd00
+        and #$fc                    // VIC-bank 3 ($c000-$ffff)
+        sta $dd00
         lda #$81                    // CIA-timer-IRQ weer aan: de kernal verwacht hem
         sta $dc0d
-        jsr $e544                   // scherm leeg
+        ldx #0                      // scherm leeg
+        lda #$20
+!:      sta $cc00, x
+        sta $cd00, x
+        sta $ce00, x
+        sta $cee8, x
+        inx
+        bne !-
         ldx #laadTekstEind - laadTekst - 1
 !:      lda laadTekst, x
-        sta $0400 + 12 * 40 + 20 - [laadTekstEind - laadTekst] / 2, x
+        sta $cc00 + 12 * 40 + 20 - [laadTekstEind - laadTekst] / 2, x
         lda #13
         sta $d800 + 12 * 40 + 20 - [laadTekstEind - laadTekst] / 2, x
         dex
         bpl !-
+        lda #$1b                    // tekststand
+        sta $d011
         cli
         lda #naamEind - naam
         ldx #<naam
@@ -215,6 +256,11 @@ laderBron:
         lda #0
         jsr $ffd5                   // LOAD
         bcs laadFout
+        lda #$0b                    // beeld uit, VIC-bank 0 terug: het spel zet zelf zijn scherm aan
+        sta $d011
+        lda $dd00
+        ora #3
+        sta $dd00
         jmp $0810                   // de vaste ingang van het spel
 laadFout:
         lda #2                      // rode rand: SPEL niet gevonden
@@ -241,7 +287,7 @@ irqTekst:                           // regel 205: tekststand voor rij 20-24
         sta $d011
         lda #$08
         sta $d016
-        lda #$15                    // scherm $0400, ROM-tekens (hoofdletters)
+        lda #$12                    // scherm $0400, tekens $0800: het stencilschrift
         sta $d018
         lda #<irqScroll
         sta $0314
@@ -297,6 +343,7 @@ effecten:
         tay
         lda palet, y
         sta $d800 + RIJ_TITEL * 40 + INTRO_KOLOM_TITEL, x
+        sta $d800 + [RIJ_TITEL + 1] * 40 + INTRO_KOLOM_TITEL, x
         inx
         cpx #INTRO_TITEL.size()
         bne !c-
@@ -403,6 +450,21 @@ teller:     .byte 0
 stap:       .byte 0
 flits:      .byte 0
 scrollD016: .byte INTRO_D016_SCROLL
+
+// het stencilschrift van het spel: 0-63 gewone letters, 64-95 bovenhelft en 96-127 onderhelft van letter 0-31
+.var spelSet = LoadBinary("../game/gfx/charset.bin")
+introSet:
+.for (var c = 0; c < 64; c++) {
+    .for (var r = 0; r < 8; r++) .byte spelSet.get(c * 8 + r)
+}
+.for (var c = 0; c < 32; c++) {
+    .byte 0
+    .for (var r = 1; r < 8; r++) .byte spelSet.get(c * 8 + floor((r - 1) / 2))
+}
+.for (var c = 0; c < 32; c++) {
+    .for (var r = 0; r < 7; r++) .byte spelSet.get(c * 8 + floor((r + 7) / 2))
+    .byte 0
+}
 
 .errorif (* > $4c00), "code en teksten lopen in de kleur-RAM-bron op $4c00: maak de scrolltekst korter"
 *=$4c00 "KleurBron"

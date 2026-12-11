@@ -49,7 +49,9 @@ Het vizier versnelt als je de richting langer vasthoudt.
 - Raster-IRQ op regel 66: de statusbalk (rij 0–1, hires op zwart) wisselt naar het veld (multicolor, met scroll).
   Regel 252: statusbalk terug, sprites uit de schaduwregisters, muziek en geluid.
 - Het hoofdprogramma zet de sprites klaar met de nieuwe camera; de IRQ kopieert ze in één keer.
-- Kogels zijn tekens (240–247) die over het veld bewegen. Het teken eronder wordt bewaard en teruggezet.
+- Kogels zijn tekens (240–247) die over het veld bewegen. Het teken eronder wordt bewaard en teruggezet. Een kogel is
+  een lichtspoor van 2×3 multicolor-pixels in `%11`; het vakje krijgt zolang een eigen kleur in kleur-RAM (geel voor
+  het team, rood voor de vijand) en de `%11`-pixels van het terrein in dat vakje worden `%10`.
 
 ## Geheugen (VIC-bank 0)
 
@@ -61,7 +63,7 @@ Het vizier versnelt als je de richting langer vasthoudt.
 | `$2000`–`$29ff` | 40 sprites (pointer 128 en verder); plaats tot `$2fff` (64 sprites) |
 | `$3000`–`$37ff` | menutekenset: 0–63 eigen letters, 64–149 logo, hoge letters, kader, iconen (`tools/logo.py`) |
 | `$3800`–`$3fff` | speltekenset: 0–63 eigen letters, 64–196 terrein en iconen, 240–247 kogels |
-| `$4000`–`$6fe0` | data (tekentabellen, teksten, kaarten, muziek), daarna `schermen.asm` en `hulp.asm` |
+| `$4000`–`$730c` | data (tekentabellen, teksten, kaarten, muziek), daarna `schermen.asm` en `hulp.asm` (onder `$a000`) |
 | `$c000`–`$cbff` | kaartbuffer van de lopende missie |
 
 ## Helikopterscène (intro)
@@ -85,11 +87,17 @@ Het vizier versnelt als je de richting langer vasthoudt.
   zachte hoge driehoek (de turbine). Het volume is een as: aanzwellen, zachter bij de landing, wegsterven.
 - Kleuren faden in vier stappen in en uit (`fadeTab`).
 - Geheugen (intro): `$5800`–`$5fff` schermen, `$6000` tekenset, `$6800` sprites, `$7000` code, `$8000` kaart.
+  De muziek van de intro staat op `$5000` en moet vóór `$5800` ophouden (`muziek_intro.asm` controleert dat).
+
+Na de scène gebruiken de tekstregels van de intro (titel, ondertitel, scrolltekst) het stencilschrift van het spel op
+`$0800`; de titel staat er dubbel hoog (tekens 64–95 boven, 96–127 onder). "LADEN..." staat in VIC-bank 3 (scherm
+`$cc00`, tekens `$c800`), omdat het spel over `$0800` heen laadt; vlak voor de sprong naar het spel gaat bank 0 terug.
 
 ## Graphics
 
-- **Letters** (`tools/font.py`): een eigen vet, hoekig lettertype (7×7 in 8×8) voor alle tekst, ook de statusbalk. Koppen in
-  de menu's gebruiken dezelfde letters dubbel zo hoog, in twee kleuren (boven licht, onder donker).
+- **Letters** (`tools/font.py`): een eigen militair stencilschrift (7×7 in 8×8), hoekig, met de open plekken van een
+  sjabloon zoals op legerkisten. Voor alle tekst: intro, menu's en statusbalk. Koppen gebruiken dezelfde letters dubbel
+  zo hoog, in de menu's in twee kleuren (boven licht, onder donker).
 - **Menu's**: kader met scheidingslijnen (kleur per scherm: grijs briefing, groen geslaagd, rood mislukt en game over,
   geel overwinning), iconen (helm, doelwit, rekruut, vlag, ster). De onderste regel knippert.
 - **Statusbalk**: hires (alle 16 kleuren). Rij 0: per soldaat een helm (groen of rood), naam en treffers.
@@ -110,4 +118,9 @@ Het vizier versnelt als je de richting langer vasthoudt.
   laarzen en geweer `$d026` (zwart; op de zwarte menu's donkergrijs). Team: kaki (8) met helm; vijand: veldgrijs
   (12) met pet. Een kleine slagschaduw bij de voeten. Per richting drie loopbeelden en een schiethouding (de schutter
   draait naar het vizier); doodgaan in drie stappen: geraakt, op de knieën, plat liggend (even lang als staand).
+  De pas blijft klein: een multicolor-pixel is twee pixels breed, dus de voeten staan hooguit zo ver uit elkaar als het
+  lijf breed is. Ook bij het schieten staan de voeten op schouderbreedte.
+- **Muziek** (`tools/mars.py`, omgezet met `muziek.py`): titel een snelle aanvalsmars (150 bpm, pompende bas in
+  zestienden, fanfaremelodie, marstrom met roffels); intro een parademars (125 bpm, trompetmelodie, drumkorps op de
+  kleine trom). Eigen melodieën, geen bestaande muziek.
 - **Logo**: de tekst in Impact gerenderd, uitgerekt en omgezet naar multicolor-tekens met een verloop en diepte.

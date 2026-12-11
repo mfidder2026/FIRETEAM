@@ -5,7 +5,7 @@ nameLo: .byte <name0, <name1, <name2
 nameHi: .byte >name0, >name1, >name2
 briefLo: .byte <brief0, <brief1, <brief2
 briefHi: .byte >brief0, >brief1, >brief2
-startX: .byte 34, 126, 130
+startX: .byte 54, 146, 146
 startY: .byte 178, 178, 178
 enemyTotal: .byte 8, 10, 14
 enemyFire: .byte 90, 75, 60

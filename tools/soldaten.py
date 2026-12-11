@@ -66,10 +66,10 @@ LEGS_V = [['....uuk.....', '....u.uk....', '....u.uk....', '....u.uk....', '....
            '.....kkk....', '.....k.k.k..']]                                          # links op
 LEGS_Z = [['....uuk.....', '....uuk.....', '....uuk.....', '....uk......', '....uk......', '....uk......',
            '....kkk.....', '......k.k...'],
-          ['....uuk.....', '...uu.uk....', '...u...uk...', '..uk....uk..', '..uk.....u..', '.uk......uk.',
-           '.kk.......kk', '....k.k.k...'],
-          ['....uuk.....', '....uuuk....', '....u.uk....', '...uk.uk....', '...uk..uk...', '...k...uk...',
-           '..kk...kkk..', '....k.k.k...']]
+          ['....uuk.....', '....uuk.....', '...uu.uk....', '...u..uk....', '...u...uk...', '..uk...uk...',
+           '..kk...kkk..', '....k.k.k...'],                                         # pas: niet breder dan het lijf
+          ['....uuk.....', '....uuk.....', '....uuuk....', '....uk.uk...', '....uk.uk...', '....uk......',
+           '....kkk.....', '......k.k...']]                                         # tussenstand: knie naar voren
 
 
 # ---------------------------------------------------------------- schieten (vast staan, geweer in de schouder)
@@ -91,8 +91,8 @@ AIM_Z = ['....uuk.....',             # opzij: geweer op schouderhoogte, ver naar
          '...kuuuk....',
          '....uuuk....',
          '....kkkk....']
-LEGS_STAND = ['....uuk.....', '...uu.uk....', '...u...uk...', '...u...uk...', '..uk....u...', '..u.....uk..',
-              '.kk.....kk..', '....k.k.k...']   # wijde stand
+LEGS_STAND = ['....uuk.....', '...uu.uk....', '...u..uk....', '...u..uk....', '...u..uk....', '...u..uk....',
+              '..kk..kkk...', '....k.k.k...']   # stevig, voeten op schouderbreedte
 
 
 def barrel(head):

@@ -1682,17 +1682,23 @@ killSoldier:
 // kogels als tekens: kogel k krijgt teken CH_KOGEL0 + k, een kopie van het teken onder hem met een stip erin.
 // Eerst de tekens van vorig beeld terugzetten (niet nodig als het veld net helemaal opnieuw is getekend).
 bulletChars:
-        lda redrawn
-        bne !draw+
         ldx #MAX_B - 1
 !e:     lda bDrawn, x
         beq !n+
-        lda bScrLo, x
+        lda bScrLo, x               // eerst de kleur van het vakje terug (het hertekenen raakt kleur-RAM niet)
         sta ptr2
+        lda bScrHi, x
+        clc
+        adc #>[COLRAM - SCREEN]
+        sta ptr2 + 1
+        lda #8 | COL_CRAM
+        ldy #0
+        sta (ptr2), y
+        lda redrawn                 // net hertekend: het teken staat er al goed
+        bne !n+
         lda bScrHi, x
         sta ptr2 + 1
         lda bUnder, x
-        ldy #0
         sta (ptr2), y
 !n:     dex
         bpl !e-
@@ -1774,30 +1780,40 @@ bulletChar:
         sta ptr
         lda #>[CHARSET + CH_KOGEL0 * 8]
         sta ptr + 1
-        ldy #7
+        ldy #7                      // het terrein eronder, met %11 als %10: in dit vakje is %11 de kogelkleur
 !:      lda (cptr), y
+        sta t5
+        lsr
+        and t5
+        and #$55                    // de lage bit van elk %11-paar
+        eor t5
         sta (ptr), y
         dey
         bpl !-
-        lda bX, x                   // de stip: licht (%01), met een donkere pixel (%11) eronder
+        lda bX, x                   // de kogel: een lichtspoor van 2 x 3 pixels in %11 (geel van het team, rood van de vijand)
         and #3
         tay
         lda dotKeep, y
         sta t5
-        lda dotLight, y
-        sta t6
         lda dotDark, y
         sta t7
         lda bY, x
         and #3
-        asl
+        tay
+        lda dotRow, y
         tay
         lda (ptr), y
         and t5
-        ora t6
+        ora t7
         sta (ptr), y
         iny
         lda (ptr), y
+        and t5
+        ora t7
+        sta (ptr), y
+        iny
+        lda (ptr), y
+        and t5
         ora t7
         sta (ptr), y
         txa
@@ -1805,6 +1821,15 @@ bulletChar:
         adc #CH_KOGEL0
         ldy #0
         sta (ptr2), y
+        lda ptr2 + 1                // en de kleur van het vakje
+        clc
+        adc #>[COLRAM - SCREEN]
+        sta ptr2 + 1
+        lda #8 | 7
+        cpx #4
+        bcc !+
+        lda #8 | 2
+!:      sta (ptr2), y
         lda #1
         sta bDrawn, x
         rts
@@ -2194,9 +2219,9 @@ camLoL:     .byte <271, <164            // leider minstens 32 pixels van de rech
 camLoH:     .byte >271, >164
 camHi:      .byte 32, 30                // en van de linker-/bovenrand
 camMax:     .byte CAM_MAXX, CAM_MAXY
-dotKeep:    .byte $3f, $cf, $f3, $fc
-dotLight:   .byte $40, $10, $04, $01
-dotDark:    .byte $c0, $30, $0c, $03
+dotKeep:    .byte $0f, $c3, $f0, $f0       // twee pixels naast elkaar, binnen het teken
+dotRow:     .byte 0, 1, 3, 5                // drie lijnen, binnen het teken
+dotDark:    .byte $f0, $3c, $0f, $0f
 
 // camX/camY, nextX/nextY, leadX/leadY en curX/curY staan per paar achter elkaar (index 0 = x, 1 = y)
 camX:       .byte 0

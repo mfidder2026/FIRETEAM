@@ -1,19 +1,24 @@
 #!/usr/bin/env python3
 """mars.py — eigen muziek voor FIRETEAM als MIDI-bestanden (daarna omzetten met muziek.py, zie bouw.sh).
 
-  muziek/mars.mid    titelscherm: een mars in d-klein, 16 maten, 128 bpm
-  muziek/hymne.mid   intro: een langzame hymne in d-klein, 16 maten, 96 bpm
+  muziek/mars.mid     titelscherm: een snelle aanvalsmars in d-klein, 16 maten, 150 bpm. Pompende bas in zestienden
+                      (grondtoon en octaaf om en om), fanfaremelodie met gepunte ritmes, marstrom met roffels.
+  muziek/parade.mid   intro: een parademars in d-klein, 16 maten, 125 bpm. Een plechtige trompetmelodie, de bas op
+                      de tellen en een drumkorps-patroon op de kleine trom.
 Elk bestand heeft vier sporen: 0 tempo, 1 melodie (kanaal 1), 2 bas (kanaal 2), 3 drums (kanaal 10).
+Alles is eigen werk: melodie, bas en drumpatronen.
 """
 import os, struct
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, 'muziek', 'mars.mid')
+DIR = os.path.join(ROOT, 'muziek')
 PPQ = 96
-BPM = 128
 
-NOTE = {'C': 0, 'C#': 1, 'D': 2, 'D#': 3, 'E': 4, 'F': 5, 'F#': 6, 'G': 7, 'G#': 8, 'A': 9, 'Bb': 10, 'B': 11}
-LEN = {'e': PPQ // 2, 'q': PPQ, 'h': PPQ * 2, 'h.': PPQ * 3, 's': PPQ // 4}
+NOTE = {'C': 0, 'C#': 1, 'D': 2, 'D#': 3, 'Eb': 3, 'E': 4, 'F': 5, 'F#': 6, 'G': 7, 'G#': 8, 'A': 9, 'Bb': 10,
+        'B': 11}
+LEN = {'s': PPQ // 4, 'e': PPQ // 2, 'e.': PPQ * 3 // 4, 'q': PPQ, 'q.': PPQ * 3 // 2, 'h': PPQ * 2,
+       'h.': PPQ * 3, 'w': PPQ * 4}
+KICK, SNARE, HIHAT, CRASH, TOM = 36, 38, 42, 49, 45
 
 
 def midi_note(n):
@@ -30,84 +35,118 @@ def seq(text):
     return out
 
 
-MELODIE = [
-    # A
-    'D4:q A4:q A4:e G4:e F4:q', 'E4:e F4:e G4:q A4:h', 'D5:q C5:e A4:e Bb4:q A4:q', 'G4:e F4:e E4:q D4:h',
-    'F4:q A4:q C5:q A4:q', 'Bb4:e A4:e G4:q F4:h', 'E4:q G4:e F4:e E4:q C4:q', 'D4:h. r:q',
-    # B
-    'A4:e A4:e D5:q D5:e E5:e F5:q', 'E5:e D5:e C5:q A4:h', 'Bb4:e Bb4:e D5:q C5:e Bb4:e A4:q', 'G4:q A4:q E4:h',
-    'F4:e G4:e A4:q D5:q A4:q', 'Bb4:q G4:q C5:q A4:q', 'F4:e E4:e D4:q E4:q C#4:q', 'D4:h. r:q',
-]
-# akkoord per maat: (grondtoon, kwint) voor de bas, octaaf 1-2
-AKKOORD = {'Dm': ('D2', 'A2'), 'C': ('C2', 'G2'), 'Bb': ('Bb1', 'F2'), 'A': ('A1', 'E2'), 'F': ('F1', 'C2'),
-           'Gm': ('G1', 'D2'), 'Am': ('A1', 'E2')}
-BAS = ['Dm', 'C', 'Bb', 'A', 'F', 'Bb', 'C', 'Dm',
-       'Dm', 'Am', 'Bb', 'A', 'Dm', 'Gm', 'A', 'Dm']
-
-KICK, SNARE, HIHAT, CRASH, TOM = 36, 38, 42, 49, 45
-
-HYMNE = [
-    'D4:h A4:h', 'G4:q F4:q E4:h', 'F4:q G4:q A4:q D5:q', 'C5:h. r:q',
-    'Bb4:h A4:q G4:q', 'A4:q F4:q D4:h', 'E4:q F4:q G4:q E4:q', 'D4:h. r:q',
-    'A4:h D5:h', 'C5:q Bb4:q A4:h', 'Bb4:q C5:q D5:q F5:q', 'E5:h. r:q',
-    'D5:h C5:q Bb4:q', 'A4:q G4:q F4:q A4:q', 'G4:q E4:q C#4:q E4:q', 'D4:h. r:q',
-]
-HYMNE_BAS = ['D2:h A1:h', 'C2:h A1:h', 'F1:h D2:h', 'C2:h C2:h', 'Bb1:h G1:h', 'F1:h D2:h', 'A1:h A1:h',
-             'D2:h D2:h', 'F1:h D2:h', 'F1:h F1:h', 'Bb1:h Bb1:h', 'A1:h A1:h', 'Bb1:h G1:h', 'D2:h F1:h',
-             'A1:h A1:h', 'D2:h D2:h']
-
-
-def hymne_drums():
-    """langzaam: kick op 1, snare op 3, hihat op elke tel, tom op 4 om de maat, roffel aan het eind van elke 4 maten"""
-    ev = []
-    for bar in range(16):
-        t0 = bar * 4 * PPQ
-        if bar % 8 == 0:
-            ev.append((t0, CRASH))
-        ev.append((t0, KICK))
-        ev.append((t0 + 2 * PPQ, SNARE))
-        for beat in range(4):
-            ev.append((t0 + beat * PPQ, HIHAT))
-        if bar % 4 == 3:
-            for k in range(4):
-                ev.append((t0 + 3 * PPQ + k * PPQ // 4, SNARE))
-        elif bar % 2 == 1:
-            ev.append((t0 + 3 * PPQ, TOM))
-    return sorted(ev)
-
-
-def bas_track():
+def bars(lines):
     out = []
-    for i, ak in enumerate(BAS):
-        root, fifth = AKKOORD[ak]
-        if i in (7, 15):                       # slotmaat: grondtoon, dan stil
-            out += seq(f'{root}:h r:h')
-        else:
-            out += seq(f'{root}:e {root}:e {fifth}:q {root}:e {root}:e {fifth}:q')
+    for bar in lines:
+        s = seq(bar)
+        assert sum(l for _, l in s) == 4 * PPQ, bar
+        out += s
     return out
 
 
-def drum_events():
-    """[(tick, noot)] — mars: kick op 1 en 3, snare op 2 en 4, hihat op de achtsten, roffel aan het eind"""
+# ---------------------------------------------------------------- titel: aanvalsmars (150 bpm, zestiende = 5 beelden)
+AANVAL = [
+    # A: de fanfare
+    'D4:e. D4:s A4:q A4:e. A4:s D5:q',              # Dm
+    'C5:e. A4:s F4:e. A4:s D4:h',                   # Dm
+    'D4:e. F4:s Bb4:q Bb4:e. C5:s D5:q',            # Bb
+    'E5:e. D5:s C5:e. Bb4:s C5:h',                  # C
+    'D5:e. D5:s F5:q E5:e. D5:s C5:q',              # Dm
+    'A4:e. A4:s D5:e. A4:s F4:q D4:q',              # Dm
+    'Bb4:e. A4:s Bb4:e. C5:s D5:q F5:q',            # Bb
+    'E5:q C#5:e. B4:s A4:h',                        # A
+    # B: de aanval, loopjes in zestienden
+    'G4:s A4:s Bb4:s C5:s D5:e Bb4:e G4:e Bb4:e D5:q',      # Gm
+    'F5:e. E5:s D5:e A4:e F4:e A4:e D5:q',                  # Dm
+    'F4:s G4:s A4:s Bb4:s C5:e D5:e F5:e D5:e Bb4:q',       # Bb
+    'C5:e. C5:s A4:e C5:e F5:h',                            # F
+    'G5:e. F5:s E5:e D5:e Bb4:e. A4:s G4:q',                # Gm
+    'A4:e. C#5:s E5:q A5:e. G5:s E5:q',                     # A
+    'F5:e. E5:s D5:e. C#5:s D5:e A4:e F4:e A4:e',           # Dm
+    'D4:q r:q A3:e. A3:s A3:e A3:e',                        # A: aanloop naar het begin
+]
+AANVAL_GROND = ['D2', 'D2', 'Bb1', 'C2', 'D2', 'D2', 'Bb1', 'A1',
+                'G1', 'D2', 'Bb1', 'F1', 'G1', 'A1', 'D2', 'A1']
+
+
+def aanval_bas():
+    """zestienden: grondtoon en octaaf om en om; de laatste maat loopt via een A7-akkoord terug naar het begin"""
+    out = []
+    for i, g in enumerate(AANVAL_GROND):
+        lo = midi_note(g)
+        steps = [lo, lo + 12] * 8
+        if i == 15:
+            steps[12:] = [midi_note(n) for n in ('A2', 'C#3', 'E3', 'G3')]
+        out += [(n, LEN['s']) for n in steps]
+    return out
+
+
+def aanval_drums():
+    """marstrom: grote trom op 1 en 3, kleine trom op 2 en 4 met voorslagen; roffels aan het eind van elke 4 maten"""
+    MARS = {0: KICK, 2: HIHAT, 3: SNARE, 4: SNARE, 6: HIHAT, 8: KICK, 10: HIHAT, 11: SNARE, 12: SNARE, 14: SNARE,
+            15: SNARE}
+    DRIJF = {0: KICK, 2: HIHAT, 4: SNARE, 6: KICK, 7: HIHAT, 8: KICK, 10: HIHAT, 12: SNARE, 14: HIHAT, 15: SNARE}
+    ROFFEL = {0: KICK, 2: HIHAT, 4: SNARE, 6: HIHAT, 8: TOM, 9: TOM, 10: TOM, 11: TOM, 12: SNARE, 13: SNARE,
+              14: SNARE, 15: SNARE}
+    ev = []
+    for bar in range(16):
+        t0 = bar * 4 * PPQ
+        pat = ROFFEL if bar % 4 == 3 else (MARS if bar < 8 else DRIJF)
+        if bar in (0, 8):
+            ev.append((t0, CRASH))
+        for step, n in pat.items():
+            ev.append((t0 + step * PPQ // 4, n))
+    return sorted(ev)
+
+
+# ---------------------------------------------------------------- intro: parademars (125 bpm, zestiende = 6 beelden)
+PARADE = [
+    'D4:q. D4:e A4:h',                              # Dm
+    'F4:e. F4:s A4:e. F4:s D4:h',                   # Dm
+    'Bb3:q. D4:e F4:q Bb4:q',                       # Bb
+    'A4:e. G4:s E4:e. G4:s C5:h',                   # C
+    'D5:q. C5:e A4:q F4:q',                         # Dm
+    'G4:e. A4:s Bb4:e. A4:s G4:h',                  # Gm
+    'E4:e. E4:s A4:e. C#5:s E5:q A4:q',             # A
+    'D5:h. r:q',                                    # Dm
+    'C5:q. A4:e F4:q A4:q',                         # F
+    'G4:e. C5:s C5:e. C5:s C5:h',                   # C
+    'D5:q. Bb4:e F4:q Bb4:q',                       # Bb
+    'C#5:e. E5:s A5:h.',                            # A
+    'Bb4:q. G4:e D5:q Bb4:q',                       # Gm
+    'A4:e. F4:s D4:e. F4:s A4:h',                   # Dm
+    'E5:e. D5:s C#5:e. B4:s A4:q E4:q',             # A
+    'D4:h r:e A3:s A3:s A3:e A3:e',                 # Dm: aanloop naar het begin
+]
+PARADE_AKKOORD = [('D2', 'A2'), ('D2', 'A2'), ('Bb1', 'F2'), ('C2', 'G2'), ('D2', 'A2'), ('G1', 'D2'),
+                  ('A1', 'E2'), ('D2', 'A2'), ('F1', 'C2'), ('C2', 'G2'), ('Bb1', 'F2'), ('A1', 'E2'),
+                  ('G1', 'D2'), ('D2', 'A2'), ('A1', 'E2'), ('D2', 'A2')]
+
+
+def parade_bas():
+    """gepunt op de tellen: grondtoon, kwint, grondtoon, kwint"""
+    out = []
+    for g, k in PARADE_AKKOORD:
+        out += seq(f'{g}:e. {g}:s {k}:e {k}:e {g}:q {k}:q')
+    return out
+
+
+def parade_drums():
+    """drumkorps: kleine trom met voorslagen, grote trom op 1 en 3; om de 4 maten een roffel naar de volgende frase"""
+    KORPS = {0: KICK, 2: SNARE, 3: SNARE, 4: SNARE, 6: HIHAT, 8: KICK, 10: SNARE, 11: SNARE, 12: SNARE, 14: HIHAT}
+    ROFFEL = {0: KICK, 2: SNARE, 3: SNARE, 4: SNARE, 6: HIHAT, 8: SNARE, 9: SNARE, 10: SNARE, 11: SNARE,
+              12: SNARE, 13: SNARE, 14: SNARE, 15: SNARE}
     ev = []
     for bar in range(16):
         t0 = bar * 4 * PPQ
         if bar in (0, 8):
             ev.append((t0, CRASH))
-        for beat in range(4):
-            t = t0 + beat * PPQ
-            if beat in (0, 2):
-                ev.append((t, KICK))
-            if beat in (1, 3) and not (bar in (7, 15) and beat == 3):
-                ev.append((t, SNARE))
-            ev.append((t, HIHAT))
-            ev.append((t + PPQ // 2, HIHAT))
-        if bar in (7, 15):                      # roffel op tel 4
-            for k in range(4):
-                ev.append((t0 + 3 * PPQ + k * PPQ // 4, SNARE))
+        for step, n in (ROFFEL if bar % 4 == 3 else KORPS).items():
+            ev.append((t0 + step * PPQ // 4, n))
     return sorted(ev)
 
 
+# ---------------------------------------------------------------- MIDI schrijven
 def vlq(n):
     b = [n & 0x7f]
     n >>= 7
@@ -127,24 +166,15 @@ def track(events):
     return b'MTrk' + struct.pack('>I', len(data)) + data
 
 
-def notes_to_events(notes, ch, prog, name):
+def notes_to_events(notes, ch, prog, name, gap=4):
     ev = [(0, b'\xff\x03' + vlq(len(name)) + name.encode()), (0, bytes([0xc0 | ch, prog]))]
     t = 0
     for n, l in notes:
         if n is not None:
             ev.append((t, bytes([0x90 | ch, n, 100])))
-            ev.append((t + l - 4, bytes([0x80 | ch, n, 0])))
+            ev.append((t + l - min(gap, l // 3), bytes([0x80 | ch, n, 0])))
         t += l
     return ev
-
-
-def bars(lines):
-    out = []
-    for bar in lines:
-        s = seq(bar)
-        assert sum(l for _, l in s) == 4 * PPQ, bar
-        out += s
-    return out
 
 
 def write(path, bpm, mel, bas, drums):
@@ -165,8 +195,8 @@ def write(path, bpm, mel, bas, drums):
 
 
 def main():
-    write(OUT, BPM, bars(MELODIE), bas_track(), drum_events())
-    write(os.path.join(os.path.dirname(OUT), 'hymne.mid'), 96, bars(HYMNE), bars(HYMNE_BAS), hymne_drums())
+    write(os.path.join(DIR, 'mars.mid'), 150, bars(AANVAL), aanval_bas(), aanval_drums())
+    write(os.path.join(DIR, 'parade.mid'), 125, bars(PARADE), parade_bas(), parade_drums())
 
 
 if __name__ == '__main__':
