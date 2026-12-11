@@ -8,8 +8,8 @@ Bomen en struiken worden met licht en schaduw berekend (licht van linksboven), p
 automatisch randen (16 varianten per soort, naar welke buren ook pad of water zijn).
 
 Uitvoer (game/gfx/):
-  charset.bin   2048 bytes: 0-63 de eigen letters (font.py), 64-239 terrein en iconen, 240-247 kogels (het spel
-                vult ze zelf), 248-255 leeg ($3fff moet 0 zijn: dat toont de VIC in lege rasterregels)
+  charset.bin   2048 bytes: 0-63 de eigen letters (font.py), 64-239 en 248-254 terrein en iconen, 240-247 kogels (het spel
+                vult ze zelf), 255 leeg ($3fff moet 0 zijn: dat toont de VIC in lege rasterregels)
   sprites.bin   64 bytes per sprite
   gfxconst.inc  constanten;  gfxtab.inc: vlaggen per teken;  tiles.json: naam -> tekencode (voor maps.py)
   preview.png   alles uitvergroot
@@ -25,9 +25,9 @@ PAL = [(0, 0, 0), (255, 255, 255), (129, 51, 56), (117, 206, 200), (142, 60, 151
        (169, 255, 159), (112, 109, 235), (178, 178, 178)]                      # colodore
 BG, MC1, MC2, CRAM = 5, 13, 9, 6
 TCOL = [BG, MC1, MC2, CRAM]
-FIRST, BULLET0, LAST = 64, 240, 239
+FIRST, BULLET0, LAST = 64, 240, 254        # 240-247 kogels; daarna nog 248-254 (255: $3fff moet 0 zijn)
 
-FLAG_WALK, FLAG_STOP = 1, 2
+FLAG_WALK, FLAG_STOP, FLAG_TARGET = 1, 2, 4      # TARGET: een doelwit dat kapot kan (missie VERNIETIG)
 BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 
 
@@ -63,19 +63,19 @@ TILES = {}          # naam -> (8 bytes, vlaggen)
 ORDER = []
 
 
-def add(name, data, walk, stop):
+def add(name, data, walk, stop, target=False):
     assert name not in TILES, name
-    TILES[name] = (tuple(data), (FLAG_WALK if walk else 0) | (FLAG_STOP if stop else 0))
+    TILES[name] = (tuple(data), (FLAG_WALK if walk else 0) | (FLAG_STOP if stop else 0) | (FLAG_TARGET if target else 0))
     ORDER.append(name)
 
 
-def add_canvas(name, cv, walk, stop, walkmask=None):
+def add_canvas(name, cv, walk, stop, walkmask=None, target=False):
     """alle tekens van een object; walkmask[cy][cx] = True: daar kun je lopen (bijvoorbeeld schaduw)"""
     for cy in range(cv.ch):
         for cx in range(cv.cw):
             w = walk if walkmask is None else walkmask[cy][cx]
             s = stop if walkmask is None else (stop and not walkmask[cy][cx])
-            add(f'{name}_{cx}_{cy}', cv.char(cx, cy), w, s)
+            add(f'{name}_{cx}_{cy}', cv.char(cx, cy), w, s, target)
 
 
 # ---------------------------------------------------------------- gras: doorlopende textuur in drie tinten
@@ -435,6 +435,139 @@ add('HEKV', drawn(1, 1, ['.l..', '.l..', '.lo.', '.l..', 'llo.', 'ooo.', '.l..',
 add('KRAT', drawn(1, 1, ['llll', 'lglo', 'lllo', 'oooo', 'gogo', 'gogo', 'oooo', '.o.o']).char(0, 0), False, True)
 
 
+# ---------------------------------------------------------------- dingen voor de missies 4-8
+# vlaggen (2 x 1 boven een voet; rechts naast de voet gewoon gras), kooi met gevangenen en de open kooi (de onderste
+# rij wordt vervangen), vliegtuig en brandstoftank (doelwitten), schroot (wat ervan overblijft), kraters en verbrande
+# stronken (de heuvel), boortoren (de oliebron)
+
+def _toren():
+    W, H = 12, 24
+    g = [['.'] * W for _ in range(H)]
+    def put(x, y, c):
+        if 0 <= x < W and 0 <= y < H: g[y][x] = c
+    top, base = 1, 17
+    def lx(y): return round(5 - (y - top) * 4 / (base - top))
+    def rx(y): return round(6 + (y - top) * 4 / (base - top))
+    for y in range(top, base + 1):
+        put(lx(y), y, 'l'); put(rx(y), y, 'o')
+    for y in (top, 5, 9, 13, base):                        # dwarsbalken
+        for x in range(lx(y), rx(y) + 1): put(x, y, 'o')
+        put(lx(y), y, 'l')
+    seg = [(top, 5), (5, 9), (9, 13), (13, base)]
+    for a, b in seg:                                       # kruisverbanden
+        for y in range(a + 1, b):
+            t = (y - a) / (b - a)
+            put(round(lx(y) + (rx(y) - lx(y)) * t), y, 'o')
+            put(round(rx(y) - (rx(y) - lx(y)) * t), y, 'l')
+    put(5, 0, 'o'); put(6, 0, 'o')                          # kroonblok
+    for x in range(0, 12): put(x, 18, 'o')                  # vloer
+    for x in range(1, 11): put(x, 19, 'l')
+    for x in range(0, 12): put(x, 20, 'o')
+    for x in range(2, 12, 2): put(x, 21, 'o')              # schaduw
+    for x in range(8, 12): put(x, 19, 'o')
+    put(0, 22, 'd'); put(1, 22, 'd'); put(2, 21, 'd'); put(1, 21, 'd')   # olieplas
+    return [''.join(r) for r in g]
+BOORTOREN = _toren()
+# nieuwe objecten voor de missies: . grond  g achtergrondkleur (deel van het ding)  l licht  o donker  d blauw
+KUNST = {
+ 'VLAGV': ['.ol.....', '.lodddd.', '.lodlddd', '.loddddd', '.lodldd.', '.lodddd.', '.lo.....', '.lo.....'],
+ 'VLAGE': ['.ol.....', '.lollll.', '.lolllll', '.looooo.', '.lollll.', '.lolllo.', '.lo.....', '.lo.....'],
+ 'MAST':  ['.ol.', '.lo.', '.lo.', '.lo.', '.lo.', '.lo.', '.lo.', '.lo.'],
+ 'MASTVOET': ['.lo.', '.lo.', '.lo.', '.lo.', '.lo.', 'oloo', '.ooo', '..o.'],
+ 'KOOI': ['............',
+          '.oooooooooo.',
+          'ollllllllllo',
+          'lglglglglgoo',
+          'oooooooooooo',
+          'olololololoo',
+          'olololololoo',
+          'olololololoo',
+          'olddlolddloo',     # onderste rij: twee gevangenen (blauw) achter de tralies
+          'oddddoddddoo',
+          'olddlolddloo',
+          'olddlolddloo',
+          'olololololoo',
+          'oooooooooooo',
+          '.ooooooooooo',
+          '..o.o.o.o.o.'],
+ 'KOOIOPEN': ['ololllllolo' + 'o',   # deur open, leeg
+              'ollllllllloo',
+              'ollllllllloo',
+              'ololllllolo' + 'o',
+              'oooooooooooo',
+              '.oooo....ooo',
+              '..o.o.o.o.o.',
+              '............'],
+ 'VLIEGTUIG': ['.......lo.......',
+               '......lldo......',
+               '......lddo......',
+               '......lllo......',
+               '......lllo......',
+               '..llllllllllllo.',
+               '.lllllllllllllo.',
+               'llldlllllllldllo',
+               'lllllllllllllloo',
+               'oooooolllooooooo',
+               '.oooooolllo.oooo',
+               '......lllo..oo..',
+               '......lllo......',
+               '......lllo......',
+               '......lllo......',
+               '......lllo......',
+               '.....llllloo....',
+               '...llllllllloo..',
+               '...ooolllloooo..',
+               '....oooolloooo..',
+               '.......oooo.....',
+               '........oo......',
+               '................',
+               '................'],
+ 'TANK': ['..llll..',
+          '.llllllo',
+          'lllllloo',
+          '.llllooo',
+          'llddddoo',
+          'llllllo' + 'o',
+          'llllllo' + 'o',
+          'llllllo' + 'o',
+          'llddddoo',
+          'llllllo' + 'o',
+          'llllllo' + 'o',
+          'llllloo' + 'o',
+          '.oooooooo'[:8],
+          '..oooooo',
+          '...o.o.o',
+          '........'],
+ 'SCHROOT': ['.o..o..oo.o.....',
+             'ooloo.oolo..o...',
+             '.oolooooolo.oo..',
+             '..oooolooooolo..',
+             '.ooolooooloooo..',
+             'oolooooooooolo.o',
+             '.ooooloooolooo..',
+             '..o.oooloooo.o..'],
+ 'KRATER': ['....', '.oo.', 'oool', 'o..l', 'o..l', '.lll', '....', '....'],
+ 'KRATER2': ['....', '..o.', '.ooo', 'oo.l', '.oll', '..l.', '....', '....'],
+ 'STOMP': ['....', '.lo.', '.lo.', 'llo.', '.lo.', 'oloo', '.ooo', '....'],
+ 'BOORTOREN': BOORTOREN,
+
+}
+
+for n in ('VLAGV', 'VLAGE'):                                     # de stok staat in de weg, het doek wappert erboven
+    add_canvas(n, drawn(2, 1, KUNST[n]), False, False, walkmask=[[False, True]])
+add('MAST', drawn(1, 1, KUNST['MAST']).char(0, 0), False, False)
+add('MASTVOET', drawn(1, 1, KUNST['MASTVOET']).char(0, 0), False, False)
+add_canvas('KOOI', drawn(3, 2, KUNST['KOOI']), False, True)
+add_canvas('KOOIOPEN', drawn(3, 1, KUNST['KOOIOPEN']), False, True)
+add_canvas('VLIEGTUIG', drawn(4, 3, KUNST['VLIEGTUIG']), False, True, target=True)
+add_canvas('TANK', drawn(2, 2, KUNST['TANK']), False, True, target=True)
+add_canvas('SCHROOT', drawn(4, 1, KUNST['SCHROOT']), False, False)
+add('KRATER', drawn(1, 1, KUNST['KRATER']).char(0, 0), True, False)
+add('KRATER2', drawn(1, 1, KUNST['KRATER2']).char(0, 0), True, False)
+add('STOMP', drawn(1, 1, KUNST['STOMP']).char(0, 0), False, True)
+add_canvas('BOORTOREN', drawn(3, 3, KUNST['BOORTOREN']), False, True)
+
+
 # hires-tekens voor de statusbalk (kleur-RAM < 8 = hires)
 HIRES = {'LIJN': [0, 0, 0, 0, 0, 0, 0, 0xff], 'BLOK': [0xff] * 8, 'HART': [0, 0x66, 0xff, 0xff, 0x7e, 0x3c, 0x18, 0]}
 for n, d in HIRES.items():
@@ -449,6 +582,8 @@ nxt = FIRST
 for n in ORDER:
     key = TILES[n]
     if key not in seen:
+        if nxt == BULLET0:                                       # de kogeltekens overslaan
+            nxt = BULLET0 + 8
         seen[key] = nxt
         nxt += 1
     codes[n] = seen[key]
@@ -523,7 +658,7 @@ with open(os.path.join(OUT, 'gfxconst.inc'), 'w') as f:
     f.write(f'.const COL_BG = {BG}\n.const COL_MC1 = {MC1}\n.const COL_MC2 = {MC2}\n.const COL_CRAM = {CRAM}\n')
     f.write(f'.const COL_SPR_MC1 = {SPR_MC1}\n.const COL_SPR_MC2 = {SPR_MC2}\n')
     f.write(f'.const COL_SQUAD = {SQUAD_COL}\n.const COL_ENEMY = {ENEMY_COL}\n')
-    f.write(f'.const FLAG_WALK = {FLAG_WALK}\n.const FLAG_STOP = {FLAG_STOP}\n')
+    f.write(f'.const FLAG_WALK = {FLAG_WALK}\n.const FLAG_STOP = {FLAG_STOP}\n.const FLAG_TARGET = {FLAG_TARGET}\n')
 assert sorted(set(water_codes)) == list(range(min(water_codes), min(water_codes) + len(set(water_codes)))), \
     'watertekens moeten aaneengesloten zijn (animatie)'
 with open(os.path.join(OUT, 'gfxtab.inc'), 'w') as f:

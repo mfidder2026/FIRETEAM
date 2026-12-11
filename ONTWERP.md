@@ -34,9 +34,21 @@ Het vizier versnelt als je de richting langer vasthoudt.
 ## Regels
 
 - Een team heeft 3 soldaten. Ze lopen achter elkaar aan over het pad van de leider.
-- Gesneuvelden worden voor de volgende poging aangevuld uit de rekruten (20).
+- Gesneuvelden worden voor de volgende poging aangevuld uit de rekruten (30).
 - Geen rekruten meer en het team is weg: game over.
-- Een missie is geslaagd als alle vijanden van die missie zijn uitgeschakeld.
+- Elke missie heeft een opdracht (`objType` uit `maps.py`, uitgevoerd in `doel.asm`):
+  - **VERNIETIG_ALLES** (1-3): alle vijanden van die missie uitgeschakeld.
+  - **BEVRIJD** (4): de leider komt bij de kooi (punt A, binnen 3 tekens): de kooi gaat open (`patchA` vervangt de
+    onderste rij tekens in de kaart) en twee gijzelaars lopen achter het team aan (sprites van vijand 2 en 3, wit; in
+    die tijd zijn er hoogstens twee vijanden tegelijk). Dan terug naar de landingsplaats (punt B).
+  - **VLAG** (5): bij de vijandelijke vlag (A) gaat de vlag mee (lege mast), dan terug naar onze basis (B).
+  - **VERNIETIG** (6): doelwitten zijn tekens met `FLAG_TARGET`. Een kogel van het team die erop stopt, zoekt het
+    doelwit (rechthoek in eenheden), haalt een treffer van de teller; bij nul wordt het schroot (een eigen
+    kaartwijziging per doelwit) met een ontploffing.
+  - **HOUD** (7): de tijd (30 s) loopt alleen terwijl de leider op de top (A) staat; daarna gaat onze vlag omhoog.
+  - **VEROVER** (8): eerst alle vijanden, dan naar de oliebron (A).
+- Een kaartwijziging is een lijst (hoog, laag, teken) in de kaartbuffer; daarna tekent het spel het veld opnieuw.
+- Een melding (bijvoorbeeld "VLAG BUIT!") staat 3 seconden op rij 1 van de statusbalk.
 - Vijanden schieten alleen als ze in beeld zijn en dichtbij genoeg staan.
 - Bomen, hutten, hekken, kratten en water houden je tegen; kogels stoppen op bomen, hutten en muren.
 
@@ -59,11 +71,11 @@ Het vizier versnelt als je de richting langer vasthoudt.
 |---|---|
 | `$02`–`$19` | zeropage (het spel keert nooit terug naar BASIC) |
 | `$0400`–`$07e7` | scherm |
-| `$0801`–`$1fff` | BASIC-regel, ingang op `$0810`, IRQ en de missie (`spel.asm`); nu tot `$1e15` |
+| `$0801`–`$1fff` | BASIC-regel, ingang op `$0810`, IRQ en de missie (`spel.asm`); nu tot `$1e66` |
 | `$2000`–`$29ff` | 40 sprites (pointer 128 en verder); plaats tot `$2fff` (64 sprites) |
 | `$3000`–`$37ff` | menutekenset: 0–63 eigen letters, 64–149 logo, hoge letters, kader, iconen (`tools/logo.py`) |
-| `$3800`–`$3fff` | speltekenset: 0–63 eigen letters, 64–196 terrein en iconen, 240–247 kogels |
-| `$4000`–`$730c` | data (tekentabellen, teksten, kaarten, muziek), daarna `schermen.asm` en `hulp.asm` (onder `$a000`) |
+| `$3800`–`$3fff` | speltekenset: 0–63 eigen letters, 64–239 en 248–251 terrein, missiedingen en iconen, 240–247 kogels |
+| `$4000`–`$a2fa` | data (tekentabellen, teksten, acht kaarten, muziek), daarna `schermen.asm`, `hulp.asm` en `doel.asm`. Dit loopt voorbij `$a000`: het spel zet daarom bij de start de BASIC-ROM uit (`$01 = $36`) |
 | `$c000`–`$cbff` | kaartbuffer van de lopende missie |
 
 ## Helikopterscène (intro)
@@ -84,7 +96,8 @@ Het vizier versnelt als je de richting langer vasthoudt.
   versnellen met `acc` tot `vmax`, afremmen als `(doel - plaats) >> shift` kleiner wordt. Een draaiboek zet doelen en
   wacht beelden. De helikopter staat eerst in schermcoördinaten; `Anker()` hangt hem aan de kaart voor de landing.
 - Geluid: stem 1 ruis door het laagdoorlaatfilter, elke 5 beelden een korte stoot (de slag van de bladen); stem 2 een
-  zachte hoge driehoek (de turbine). Het volume is een as: aanzwellen, zachter bij de landing, wegsterven.
+  lage brom van 75 Hz door hetzelfde filter (de motor; eerst een hoge turbinetoon, maar die floot te hard). Het volume
+  is een as: aanzwellen, zachter bij de landing, wegsterven.
 - Kleuren faden in vier stappen in en uit (`fadeTab`).
 - Geheugen (intro): `$5800`–`$5fff` schermen, `$6000` tekenset, `$6800` sprites, `$7000` code, `$8000` kaart.
   De muziek van de intro staat op `$5000` en moet vóór `$5800` ophouden (`muziek_intro.asm` controleert dat).
@@ -101,9 +114,10 @@ Na de scène gebruiken de tekstregels van de intro (titel, ondertitel, scrolltek
 - **Menu's**: kader met scheidingslijnen (kleur per scherm: grijs briefing, groen geslaagd, rood mislukt en game over,
   geel overwinning), iconen (helm, doelwit, rekruut, vlag, ster). De onderste regel knippert.
 - **Statusbalk**: hires (alle 16 kleuren). Rij 0: per soldaat een helm (groen of rood), naam en treffers.
-  Rij 1: iconen met vijanden over, rekruten en missie.
+  Rij 1: iconen met vijanden over (bij VERNIETIG: doelen, bij HOUD: seconden), rekruten en missie.
 - **Terrein**: multicolor-tekens in aardse kleuren. Achtergrond groen (5), `$d022` lichtgroen (13) voor licht,
-  `$d023` donkerbruin (9) voor schaduw, aarde en hout, kleur-RAM blauw (6) alleen voor water. Het licht valt overal
+  `$d023` donkerbruin (9) voor schaduw, aarde en hout, kleur-RAM blauw (6) alleen voor water. De woestijn (missie 8)
+  heeft eigen kleuren: zand geel (7), licht wit (1), donker bruin (9); de kogels van het team zijn daar zwart. Het licht valt overal
   van linksboven; alles werpt een (gerasterde) slagschaduw naar rechtsonder. Geen omlijningen.
   - Gras: een doorlopende textuur van sprieten en plukjes (licht boven, donker eronder) in drie tinten: gewoon,
     donker (dik gras, rond bomen) en licht (droog). `maps.py` legt vlekken van een tint op grotere schaal met ruis;

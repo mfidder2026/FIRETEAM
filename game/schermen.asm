@@ -526,6 +526,7 @@ resultScreen:
         beq !lost+
         lda #5
         jsr menuFrame
+        jsr showWonLine             // de regel van deze missie (doel.asm)
         lda #<wonText
         sta ptr
         lda #>wonText

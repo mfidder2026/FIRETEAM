@@ -1,6 +1,7 @@
 // autotest.asm — alleen met -define AUTOTEST: een "speler" die zelf de joystick bedient.
-// Is er een vijand in beeld: vizier erheen en vuur vasthouden. Anders: om de 128 beelden een stuk lopen, richting het
-// volgende punt waar vijanden vandaan komen.
+// Is er een vijand in beeld: vizier erheen en vuur vasthouden. Een doelwit dichtbij: vizier erop en vuren.
+// Anders: om de 128 beelden een stuk lopen, naar de opdracht (A, B, een doelwit) of naar het volgende punt waar
+// vijanden vandaan komen.
 autoJoy:
         lda #0
         sta joy
@@ -12,7 +13,16 @@ autoJoy:
         bne !aim+
 !nx:    dex
         bpl !-
-        inc autoT
+        jsr autoGoal
+        bcc !cyc+
+        lda autoMode
+        beq !cyc+
+        jsr steerTo                 // doelwit dichtbij: vizier erop en vuur vasthouden
+        lda joy
+        ora #$10
+        sta joy
+        rts
+!cyc:   inc autoT
         lda autoT
         and #$7f
         cmp #100
@@ -25,7 +35,10 @@ autoJoy:
 !tap:   lda #$10                    // kort vuur: lopen
         sta joy
 !done:  rts
-!steer: ldy mission                 // de punten waar vijanden vandaan komen, om de beurt
+!steer: jsr autoGoal                // eerst de opdracht
+        bcc !+
+        jmp steerTo
+!:      ldy mission                 // de punten waar vijanden vandaan komen, om de beurt
         lda autoWp
 !:      cmp spawnCount, y
         bcc !+
@@ -85,7 +98,91 @@ steerTo:
         sta joy
 !done:  rts
 
+// C=1: autoA/autoB = waar de speler heen moet; autoMode 1 = daar staat een doelwit binnen schootsafstand
+autoGoal:
+        lda #0
+        sta autoMode
+        ldx mission
+        lda objType, x
+        cmp #OBJ_BEVRIJD
+        beq !ab+
+        cmp #OBJ_VLAG
+        beq !ab+
+        cmp #OBJ_HOUD
+        beq !a+
+        cmp #OBJ_VERNIETIG
+        beq !tgt+
+        cmp #OBJ_VEROVER
+        bne !no+
+        lda objStage
+        bne !a+
+!no:    clc
+        rts
+!ab:    lda objStage
+        beq !a+
+        lda objBX, x
+        sta autoA
+        lda objBY, x
+        sta autoB
+        sec
+        rts
+!a:     lda objAX, x
+        sta autoA
+        lda objAY, x
+        sta autoB
+        sec
+        rts
+!tgt:   lda tgtCount, x
+        sta autoN
+        ldy tgtBase, x
+        ldx #0
+!t:     lda tgtHp, x
+        bne !f+
+        iny
+        inx
+        cpx autoN
+        bne !t-
+        clc
+        rts
+!f:     lda tgtX0, y                // midden van het doelwit
+        clc
+        adc tgtX1, y
+        ror
+        sta autoA
+        lda tgtY0, y
+        clc
+        adc tgtY1, y
+        ror
+        sta autoB
+        lda leadX
+        sec
+        sbc autoA
+        bcs !+
+        eor #$ff
+        adc #1
+!:      cmp #44
+        bcs !far+
+        lda leadY
+        sec
+        sbc autoB
+        bcs !+
+        eor #$ff
+        adc #1
+!:      cmp #44
+        bcs !far+
+        inc autoMode
+        sec
+        rts
+!far:   lda autoB                   // erheen: naar een plek eronder (vrij schootsveld)
+        clc
+        adc #20
+        sta autoB
+        sec
+        rts
+
 autoT:  .byte 0
+autoMode: .byte 0
+autoN:  .byte 0
 autoWp: .byte 0
 autoA:  .byte 0
 autoB:  .byte 0

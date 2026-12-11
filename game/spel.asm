@@ -87,9 +87,10 @@ missionSetup:
         lda mapHi, x
         sta ptr + 1
         jsr unpackMap
-        lda #COL_MC1
+        ldx mission                 // kleuren van het terrein: per missie (de woestijn is geel)
+        lda palMc1, x
         sta $d022
-        lda #COL_MC2
+        lda palMc2, x
         sta $d023
         ldx #229                    // kleur-RAM van het veld (rij 2-24): multicolor, de vierde kleur
         lda #8 | COL_CRAM
@@ -136,6 +137,7 @@ missionSetup:
         sta result
         sta shooter
         sta redrawPending
+        jsr objSetup                // de opdracht (doel.asm)
         lda #50
         sta spawnTimer
         lda #1
@@ -201,7 +203,8 @@ missionSetup:
         lda #toD018(SCREEN, CHARSET) // de speltekenset (de menu's hebben een eigen)
         sta $d018
         jsr applyCamera             // tekent het veld en zet de fijne scroll klaar voor de IRQ
-        lda #COL_BG                 // nu pas de kleuren en de multicolor-modus van het veld
+        ldx mission                 // nu pas de kleuren en de multicolor-modus van het veld
+        lda palBg, x
         sta fieldBg
         lda #0
         sta hudBg
@@ -558,7 +561,7 @@ hudSetup:
         sta COLRAM + 40 + HUD_FLAG_COL
         lda #1
         sta hudDirty
-        rts
+        jmp hudLabel                // DOELEN of HOUD VOL in plaats van VIJANDEN (doel.asm)
 
 updateHud:
         lda hudDirty
@@ -606,17 +609,15 @@ updateHud:
         inx
         cpx #3
         bne !s-
-        lda endTimer                // tijdens de eindmelding staat er iets anders op rij 1
+        lda endTimer                // tijdens een melding staat er iets anders op rij 1
+        ora msgTimer
         bne !done+
         lda #7
         sta t0
         ldx #1
         ldy #11
         jsr setPos
-        ldx mission
-        lda enemyTotal, x
-        sec
-        sbc killed
+        jsr hudGoalNum              // vijanden, doelwitten of seconden
         jsr print2
         ldx #1
         ldy #25
@@ -1136,7 +1137,11 @@ buildSprites:
 !e:     lda #0
         sta enVis, x
         lda enState, x
-        beq !n+
+        bne !+
+        jsr hostSprite              // lege plek: misschien een gijzelaar (doel.asm)
+        jmp !n+
+!:      lda #COL_ENEMY
+        sta $d02b, x
         stx t4
         lda enX, x
         sta t0
@@ -1194,7 +1199,7 @@ buildSprites:
 !f:     sta sPtr + 4, x
 !n:     inx
         cpx #MAX_EN
-        bne !e-
+        jne !e-
         lda #1
         sta sprReady
         rts
@@ -1324,9 +1329,7 @@ checkEnd:
         lda #>hudLost
         sta ptr + 1
         jmp !start+
-!:      ldx mission
-        lda killed
-        cmp enemyTotal, x
+!:      jsr objUpdate               // opdracht volbracht? (doel.asm)
         bcc !no+
         lda #1
         sta result
@@ -1532,9 +1535,15 @@ stepBullet:
         tay
         lda charFlags, y
         and #FLAG_STOP
-        bne !gone+
+        bne !stop+
         sec
         rts
+!stop:  lda charFlags, y            // een doelwit, geraakt door het team?
+        and #FLAG_TARGET
+        beq !gone+
+        cpx #4
+        bcs !gone+
+        jsr hitTarget
 !gone:  lda #0
         sta bLife, x
         clc
@@ -1825,7 +1834,7 @@ bulletChar:
         clc
         adc #>[COLRAM - SCREEN]
         sta ptr2 + 1
-        lda #8 | 7
+        lda bulletCol               // team: geel (woestijn: zwart)
         cpx #4
         bcc !+
         lda #8 | 2
@@ -1846,7 +1855,7 @@ spawnEnemies:
         rts
 !:      lda #20                     // niets gevonden: zo meteen opnieuw proberen
         sta spawnTimer
-        ldx #MAX_EN - 1
+        ldx enTop                   // met gijzelaars: alleen plek 0 en 1
 !:      lda enState, x
         beq !free+
         dex

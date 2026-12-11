@@ -7,14 +7,14 @@ titleText:
         TXT(9, 2, 1, "JOYSTICK POORT 2 OF TOETSEN W A S D")
         TXT(11, 2, 3, "VUUR KORT / RETURN: TEAM LOOPT NAAR")
         TXT(12, 2, 3, "HET VIZIER. VUUR VAST / SPATIE: VUUR")
-        TXT(14, 8, 7, "3 MISSIES   20 REKRUTEN")
+        TXT(14, 8, 7, "" + MISSION_COUNT + " MISSIES   30 REKRUTEN")
         TXT(21, 14, 1, "DRUK OP VUUR")
         TXT(23, 4, 4, "EEN EIGEN SPEL - KICK ASSEMBLER")
         .byte $ff
 
 briefText:
         TXTB(1, 2, 7, 8, "MISSIE")
-        TXTB(1, 11, 7, 8, "VAN 3")
+        TXTB(1, 11, 7, 8, "VAN " + MISSION_COUNT)
         TXT(23, 6, 1, "DRUK OP VUUR OM TE BEGINNEN")
         .byte $ff
 
@@ -33,8 +33,7 @@ rankText:
         .text "SOLDAAT   KORPORAAL SERGEANT  LUITENANT GESNEUVELD"
 
 wonText:
-        TXTB(1, 2, 13, 5, "MISSIE GESLAAGD!")
-        TXT(5, 2, 15, "HET GEBIED IS VRIJ. GOED GEDAAN.")
+        TXTB(1, 2, 13, 5, "MISSIE GESLAAGD!")         // rij 5: de regel van de missie (maps.py, showWonLine)
         TXT(23, 14, 1, "DRUK OP VUUR")
         .byte $ff
 
@@ -67,15 +66,23 @@ hudText:
         TXT(1, 31, 15, "MISSIE")
         .byte $ff
 
+hudLblTgt:                                          // eerste woord op rij 1 bij VERNIETIG en HOUD (doel.asm)
+        TXT(1, 2, 15, "DOELEN  ")
+hudLblHold:
+        TXT(1, 2, 15, "HOUD VOL")
+hudBoom:
+        TXT(1, 12, 7, "DOEL VERNIETIGD!")
+
 hudWon:
         TXT(1, 12, 5, "MISSIE GESLAAGD!")
 hudLost:
         TXT(1, 10, 2, "HET TEAM IS GEVALLEN")
 
-// 20 rekruten, 6 tekens per naam
+// 30 rekruten, 6 tekens per naam
 names:
         .text "BRAM  SJOERDKOEN  DIRK  HENK  JOOST "
         .text "WOUTERFLORISJASPERMILAN SANDERTIJMEN"
         .text "LUUK  GIJS  NIELS ROEL  STIJN THIJS "
-        .text "MAURO ARJEN "
+        .text "MAURO ARJEN RUBEN BAS   TIM   LARS  "
+        .text "DAAN  PIM   JESSE MARCO EVERT TEUN  "
 

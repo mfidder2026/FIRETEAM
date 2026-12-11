@@ -1,0 +1,13 @@
+# Bronbestanden als tekst (Git op Windows mag ze met CRLF uitchecken; Kick Assembler en Python kunnen dat aan),
+# maar de shellscripts altijd met LF.
+* text=auto
+*.sh text eol=lf
+
+# Binaire bestanden nooit aanpassen
+*.d64 binary
+*.prg binary
+*.bin binary
+*.kla binary
+*.png binary
+*.mid binary
+*.wav binary

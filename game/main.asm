@@ -2,7 +2,7 @@
 // main.asm: opstart, raster-IRQ, hulproutines, spelverloop. spel.asm: de missie zelf (scrollend veld).
 // schermen.asm: titel, briefing en uitslag. Graphics en kaarten maken tools/gfx.py, logo.py en maps.py.
 // Geheugen: $0810 code, $2000 sprites, $3000 menutekenset, $3800 speltekenset, $4000 data (tabellen, teksten,
-// kaarten, muziek) en daarachter schermen.asm en hulp.asm, $c000 de uitgepakte kaart van de missie.
+// kaarten, muziek) en daarachter schermen.asm, hulp.asm en doel.asm, $c000 de uitgepakte kaart van de missie.
 .encoding "screencode_upper"
 #import "gfx/gfxconst.inc"
 #import "gfx/logoconst.inc"
@@ -14,6 +14,7 @@
 .const CHARSET  = $3800
 .const MENU_CHARSET = $3000        // titel en menu's: letters, logo, hoge letters, kader, iconen (tools/logo.py)
 .const DATA     = $4000
+.const START_MISSION = cmdLineVars.containsKey("start") ? cmdLineVars.get("start").asNumber() : 0   // testen
 .const SPR_BASE = [SPRITES & $3fff] / 64
 .const COL_SPR_MENU = 11                    // tweede spritekleur op de zwarte menu's (in het veld: zwart)
 .const LINE_TOP = 66                        // laatste lijn van de statusbalk (rij 0-1): daarna het veld
@@ -97,6 +98,8 @@ main:   sei
         cld
         ldx #$ff
         txs
+        lda #$36                    // BASIC-ROM uit: de data loopt door tot voorbij $a000 (KERNAL en I/O blijven)
+        sta $01
         lda #$7f
         sta $dc0d           // CIA-IRQ's uit: alleen onze raster-IRQ
         lda $dc0d
@@ -250,6 +253,7 @@ rowHi:      .fill 25, >[SCREEN + i * 40]
 #import "gfx/logo.inc"
 #import "schermen.asm"
 #import "hulp.asm"
+#import "doel.asm"                  // de opdracht van een missie
 #if AUTOTEST
 #import "autotest.asm"
 #endif

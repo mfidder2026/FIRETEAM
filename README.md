@@ -36,10 +36,23 @@ RUN
 4. **Mission**: the battlefield scrolls with your team. Move the crosshair with the joystick or W A S D.
    - **Tap fire** or press **RETURN**: the team moves to the crosshair.
    - **Hold fire** (a little longer than a tap) or hold **SPACE**: the team fires yellow tracers at the crosshair.
-5. **Debriefing**: fallen soldiers are replaced from a pool of 20 recruits. No recruits left: game over.
+5. **Debriefing**: fallen soldiers are replaced from a pool of 30 recruits. No recruits left: game over.
 
-Three missions: the training ground, the river (with a bridge) and the enemy camp. Soldiers earn a star for every
-three kills and rise from private to corporal, sergeant and lieutenant.
+Eight missions, each with its own objective:
+
+| # | Mission | Objective |
+|---|---|---|
+| 1 | Training ground | take out all enemy scouts |
+| 2 | The river | cross the bridge and clear the north bank |
+| 3 | The camp | clear the enemy camp |
+| 4 | The hostages | open the cage in the prison camp; the two freed pilots follow your team back to the landing zone |
+| 5 | Capture the flag | grab the enemy flag across the river and bring it back to your own base |
+| 6 | The airfield | shoot up three parked planes and two fuel tanks (each takes several hits) |
+| 7 | Hamburger Hill | take the bombed hilltop and hold it for 30 seconds while the enemy keeps coming |
+| 8 | Operation Desert Storm | in the desert: take out the guards, then capture the oil well |
+
+The status bar shows what is left: enemies, targets or seconds. Soldiers earn a star for every three kills and rise from
+private to corporal, sergeant and lieutenant.
 
 ## Building
 
@@ -80,7 +93,7 @@ Two parts are not rebuilt from scratch, their results are in the repository:
 
 | Folder | Contents |
 |---|---|
-| `game/` | the game: `main.asm` (start-up, raster IRQ, flow), `spel.asm` (the mission), `schermen.asm` (menus), `teksten*.asm` (texts) |
+| `game/` | the game: `main.asm` (start-up, raster IRQ, flow), `spel.asm` (the mission), `doel.asm` (mission objectives), `schermen.asm` (menus), `teksten*.asm` (texts) |
 | `intro/` | the intro: `heli.asm` (helicopter scene), `intro_laad.asm` (picture, scroller and loader) |
 | `tools/` | Python generators for the graphics, maps, helicopter scene and music |
 | `muziek/` | the music as MIDI |

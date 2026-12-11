@@ -303,7 +303,7 @@ sfxInit:
         sta $d418
         rts
 
-// A = 0 schot team, 1 schot vijand, 2 iemand valt
+// A = 0 schot team, 1 schot vijand (ook: treffer op een doelwit), 2 iemand valt, 3 ontploffing
 sfxPlay:
         tax
         lda musicOn
@@ -333,15 +333,15 @@ sfxUpdate:
         sta $d412
 !:      rts
 
-sfxFreq: .byte $22, $12, $06
-sfxAD:   .byte $08, $09, $0b
+sfxFreq: .byte $22, $12, $06, $02         // 3: ontploffing (een doelwit)
+sfxAD:   .byte $08, $09, $0b, $0c
 sfxTimer: .byte 0
 
 // ---------------------------------------------------------------- spelverloop
 newGame:
-        lda #0
+        lda #START_MISSION          // 0; testen: KickAss-optie :start=5 begint bij missie 6
         sta mission
-        lda #20
+        lda #30
         sta recruits
         lda #0
         sta nextName

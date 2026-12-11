@@ -37,9 +37,22 @@ RUN
    - **Vuur kort indrukken** of **RETURN**: het team loopt naar het vizier.
    - **Vuur ingedrukt houden** (iets langer dan kort indrukken) of **SPATIE**: het team schiet gele lichtsporen naar het
      vizier.
-5. **Uitslag**. Gevallen soldaten worden aangevuld uit 20 rekruten. Geen rekruten meer: game over.
+5. **Uitslag**. Gevallen soldaten worden aangevuld uit 30 rekruten. Geen rekruten meer: game over.
 
-Drie missies: het oefenterrein, de rivier (met brug) en het vijandelijke kamp.
+Acht missies, elk met een eigen opdracht:
+
+| # | Missie | Opdracht |
+|---|---|---|
+| 1 | Oefenterrein | schakel alle verkenners uit |
+| 2 | De rivier | steek de brug over en maak de noordoever vrij |
+| 3 | Het kamp | maak het vijandelijke kamp vrij |
+| 4 | De gijzelaars | open de kooi in het gevangenenkamp; de twee piloten lopen achter je team aan terug naar de landingsplaats |
+| 5 | Verover de vlag | pak de vijandelijke vlag aan de overkant van de rivier en breng hem naar je eigen basis |
+| 6 | Het vliegveld | schiet drie vliegtuigen en twee brandstoftanks kapot (elk kan een paar treffers hebben) |
+| 7 | Hamburger Hill | verover de kapotgeschoten heuveltop en houd hem 30 seconden vast, terwijl de vijand blijft komen |
+| 8 | Operatie Woestijnstorm | in de woestijn: schakel de bewaking uit en neem dan de oliebron in |
+
+De statusbalk laat zien wat er nog over is: vijanden, doelen of seconden.
 
 ## Mappen
 
@@ -50,13 +63,14 @@ Drie missies: het oefenterrein, de rivier (met brug) en het vijandelijke kamp.
 | `tools/soldaten.py` | de soldaten als pixeltekeningen; los gestart maakt hij `game/gfx/soldaten.png` |
 | `tools/logo.py` | het titellogo en de menutekenset → `game/gfx/menuset.bin`, `logo*.inc`, `logo.png` |
 | `tools/font.py` | de eigen letters (ook dubbel hoog), iconen en kaderstukken; los gestart: `game/gfx/font.png` |
-| `tools/maps.py` | de drie missies (64×48, als tekst) → `game/maps.asm`, voorbeelden `game/gfx/kaart*.png` |
+| `tools/maps.py` | de acht missies (64×48, als tekst) met hun opdracht → `game/maps.asm`, voorbeelden `game/gfx/kaart*.png` |
 | `tools/heli.py` | de helikopterscène: landingskaart (40×98) en sprites (helikopter van bovenaf, schaduw, team) → `intro/heli_*` |
 | `tools/mars.py` | eigen muziek als MIDI: `muziek/mars.mid` (titel: aanvalsmars) en `muziek/parade.mid` (intro: parademars) |
 | `game/main.asm` | opstart, raster-IRQ, spelverloop, geheugenindeling |
 | `game/schermen.asm` | titel, briefing, uitslag, overwinning en game over |
 | `game/hulp.asm` | wachten, joystick, tekst (ook hoge letters), geluidjes |
 | `game/spel.asm` | de missie: scrollen, camera, team, vizier, kogels, vijanden, statusbalk |
+| `game/doel.asm` | de opdracht van een missie: kooi, vlag, doelwitten, heuvel vasthouden, gijzelaars die meelopen |
 | `game/teksten.asm` | alle teksten en de namen van de rekruten |
 | `game/teksten_en.asm` | hetzelfde in het Engels, met Engelse namen (bouwen met `-define ENGLISH`) |
 | `game/autotest.asm` | alleen voor testen: een "speler" die zelf de joystick bedient |
