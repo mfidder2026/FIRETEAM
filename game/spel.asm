@@ -298,12 +298,16 @@ applyCamera:
         sta t0
         ora #$18
         sta d011Field
+        ora #$40                    // tot regel 74 met ECM: de zwarte strook (zie irqTop)
+        sta d011FieldBand
         lda t0                      // yscroll 2 mag pas op regel 67 (66 and 7 = 2: anders een slechte lijn op 66)
         cmp #2
         bne !+
         lda #7
 !:      ora #$18
         sta d011Pre
+        ora #$40
+        sta d011PreBand
         lda #0
         sta redrawn
         lda redrawPending

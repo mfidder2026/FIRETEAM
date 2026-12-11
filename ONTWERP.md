@@ -59,6 +59,10 @@ Het vizier versnelt als je de richting langer vasthoudt.
 - Camera `camX` 0–208, `camY` 0–207 in pixels. Fijn scrollen met `$d016`/`$d011` (38 kolommen, 24 rijen).
   Bij een nieuwe tekenpositie tekent `redraw` het veld opnieuw (drie uitgerolde blokken, klaar vóór de straal er is).
 - Raster-IRQ op regel 66: de statusbalk (rij 0–1, hires op zwart) wisselt naar het veld (multicolor, met scroll).
+  Regel 67–73 is een vaste zwarte strook (ECM + multicolor, een ongeldige modus); de IRQ op regel 72 zet op regel 74
+  het veld aan. De eerste tekenrij begint door de fijne scroll op regel 67–74 en de rij erboven kan niet getekend
+  worden: zonder strook versprong de bovenrand bij elk scrollstapje en kwam er per 8 stapjes een hele rij ineens bij.
+  Wereld-y `camY` staat altijd op regel 74. In de menu's is de strook uit (`d011PreBand`/`d011FieldBand` = `$1b`).
   Regel 252: statusbalk terug, sprites uit de schaduwregisters, muziek en geluid.
 - Het hoofdprogramma zet de sprites klaar met de nieuwe camera; de IRQ kopieert ze in één keer.
 - Kogels zijn tekens (240–247) die over het veld bewegen. Het teken eronder wordt bewaard en teruggezet. Een kogel is

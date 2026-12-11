@@ -32,6 +32,8 @@ menuVars:
         lda #$1b
         sta d011Pre
         sta d011Field
+        sta d011PreBand             // geen zwarte strook
+        sta d011FieldBand
         lda #$08
         sta d016Field
         sta hudD016

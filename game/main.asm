@@ -18,7 +18,8 @@
 .const SPR_BASE = [SPRITES & $3fff] / 64
 .const COL_SPR_MENU = 11                    // tweede spritekleur op de zwarte menu's (in het veld: zwart)
 .const LINE_TOP = 66                        // laatste lijn van de statusbalk (rij 0-1): daarna het veld
-.const LINE_BOT = 252                       // in de onderrand: statusbalk klaarzetten, sprites, muziek
+.const LINE_BAND = 72                       // zwarte strook boven het veld: op regel 74 gaat het veld aan
+.const LINE_BOT = 252                      // in de onderrand: statusbalk klaarzetten, sprites, muziek
 .function toD018(s, c) { .return (((s & $3fff) / $400) << 4) | (((c & $3fff) / $800) << 1) }
 
 // taal: standaard Nederlands; -define ENGLISH bouwt de Engelse versie (teksten_en.asm, Engelse missieteksten).
@@ -164,18 +165,36 @@ gameOver:
 // die bezig was). Eerst $d011: de yscroll van het veld mag op deze lijn geen slechte lijn maken (yscroll 2 komt
 // daarom pas na de volgende lijn). Dan achtergrond en $d016 in de rechterrand: na cyclus 57 van regel 66 en voor
 // cyclus 16 van regel 67. Sprites die op regel 66-68 beginnen of lopen zijn verborgen: hun DMA zou dit verstoren.
+// In het spel is regel 67-73 een zwarte strook (ECM + multicolor = ongeldige modus: alles zwart): de eerste
+// tekenrij van het veld begint, afhankelijk van de fijne scroll, op regel 67-74 en de rij erboven kan niet getekend
+// worden. Zonder strook zou de bovenrand bij elk scrollstapje verspringen en kwam er per 8 stapjes een hele rij
+// ineens bij. Vanaf regel 74 (irqBand) is het veld zichtbaar; wereld-y camY staat altijd op regel 74.
 irqTop:
         lda d011Pre
         sta $d011                   // cyclus 44-54
         lda fieldBg
         ldx d016Field
-        nop
-        nop
-        nop
-        sta $d021                   // cyclus 62-72 (regel 67: 0-9)
-        stx $d016                   // regel 67, cyclus 3-13
-        lda d011Field
-        sta $d011                   // de echte yscroll, nog op regel 67
+        ldy d011PreBand             // in het spel: d011Pre met ECM
+        sty $d011                   // cyclus 60-70: rechterrand van regel 66 (de statusbalk is klaar) of regel 67: 0-7
+        sta $d021                   // cyclus 64-74 (regel 67: 1-11)
+        stx $d016                   // regel 67, cyclus 5-15
+        lda d011FieldBand
+        sta $d011                   // de echte yscroll, nog op regel 67 (in het spel met ECM: zwart)
+        lda #<irqBand
+        sta $0314
+        lda #>irqBand
+        sta $0315
+        lda #LINE_BAND
+        sta $d012
+        asl $d019
+        jmp $ea81
+
+irqBand:                            // regel 72: wachten tot regel 74, dan het veld aan (ECM uit) in de linkerrand
+        ldx d011Field
+        lda #LINE_BAND + 2
+!:      cmp $d012
+        bne !-
+        stx $d011                   // regel 74, cyclus 7-16 (ook met een slechte lijn of sprite-DMA op 73-74)
         lda #<irqBot
         sta $0314
         lda #>irqBot
@@ -219,6 +238,8 @@ fieldBg:    .byte 0                 // IRQ-waarden: veld (vanaf regel 67) en sta
 hudBg:      .byte 0
 d011Pre:    .byte $1b
 d011Field:  .byte $1b
+d011PreBand:   .byte $1b            // in het spel d011Pre / d011Field met ECM ($40): zwarte strook tot regel 74
+d011FieldBand: .byte $1b
 d016Field:  .byte $08
 hudD016:    .byte $08
 sprReady:   .byte 0                 // 1: de schaduwregisters van de sprites zijn klaar voor de IRQ
