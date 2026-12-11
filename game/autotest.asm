@@ -5,15 +5,20 @@
 autoJoy:
         lda #0
         sta joy
-        ldx #MAX_EN - 1
+        lda autoIgn                 // even geen vijanden: na lang vuren zonder treffer (achter een hek, ...)
+        beq !+
+        dec autoIgn
+        jmp !nx2+
+!:      ldx #MAX_EN - 1
 !:      lda enState, x
         cmp #1
         bne !nx+
         lda enVis, x
-        bne !aim+
+        beq !nx+
+        jmp !aim+
 !nx:    dex
         bpl !-
-        jsr autoGoal
+!nx2:   jsr autoGoal
         bcc !cyc+
         lda autoMode
         beq !cyc+
@@ -32,10 +37,44 @@ autoJoy:
         bne !done+
         inc autoWp                  // precies 103: volgend punt
         rts
-!tap:   lda #$10                    // kort vuur: lopen
+!tap:   cmp #100
+        bne !+
+        jsr autoStuck
+!:      lda #$10                    // kort vuur: lopen
         sta joy
 !done:  rts
-!steer: jsr autoGoal                // eerst de opdracht
+!steer: lda autoStk                 // vastgelopen (krat, hek, ...): eerst een stap opzij, dan weer naar het doel
+        beq !go+
+        lda leadX
+        cmp autoGX
+        bcc !lt+
+        adc #11                     // doel ligt links (of recht boven/onder): 12 naar rechts
+        bcc !+
+        lda #255
+        bne !+
+!lt:    sbc #11                     // doel rechts: 12 naar links (C=0: -12)
+        bcs !+
+        lda #0
+!:      sta autoA
+        lda autoDir
+        and #1
+        bne !dn+
+        lda leadY
+        sec
+        sbc #24
+        bcs !+
+        lda #0
+!:      sta autoB
+        jmp steerTo
+!dn:    lda leadY
+        clc
+        adc #24
+        cmp #188
+        bcc !+
+        lda #188
+!:      sta autoB
+        jmp steerTo
+!go:    jsr autoGoal                // eerst de opdracht
         bcc !+
         jmp steerTo
 !:      ldy mission                 // de punten waar vijanden vandaan komen, om de beurt
@@ -52,7 +91,17 @@ autoJoy:
         lda spawnY, x
         sta autoB
         jmp steerTo
-!aim:   lda enX, x
+!aim:   lda killed              // ~5 s vuren zonder treffer: ~4 s de vijanden negeren en doorlopen
+        cmp autoKill
+        beq !+
+        sta autoKill
+        lda #0
+        sta autoAimT
+!:      inc autoAimT
+        bne !+
+        lda #200
+        sta autoIgn
+!:      lda enX, x
         sta autoA
         lda enY, x
         sec
@@ -62,6 +111,46 @@ autoJoy:
         lda joy
         ora #$10
         sta joy
+        rts
+
+// bij het begin van een stap: staat de leider nog op dezelfde plek als bij de vorige stap, en ver van het vizier,
+// dan is hij vastgelopen: de volgende ronde een stap opzij (om en om naar het zuiden en het noorden)
+autoStuck:
+        lda autoStk
+        beq !+
+        dec autoStk                 // dit is de stap opzij zelf: niet opnieuw beoordelen
+        jmp !mv+
+!:      lda leadX
+        cmp autoLX
+        bne !mv+
+        lda leadY
+        cmp autoLY
+        bne !mv+
+        lda leadX
+        sec
+        sbc curX
+        bcs !+
+        eor #$ff
+        adc #1
+!:      cmp #8
+        bcs !stk+
+        lda leadY
+        sec
+        sbc curY
+        bcs !+
+        eor #$ff
+        adc #1
+!:      cmp #8
+        bcc !mv+
+!stk:   lda #1
+        sta autoStk
+        inc autoDir
+        lda curX                    // waar hij heen wilde: de stap opzij gaat er ook horizontaal vandaan
+        sta autoGX
+!mv:    lda leadX
+        sta autoLX
+        lda leadY
+        sta autoLY
         rts
 
 // zet de joystickbits die het vizier naar (autoA, autoB) brengen
@@ -204,13 +293,23 @@ autoGoal:
         sec
         rts
 
-// Per missie een brug voor de terugweg (BEVRIJD/VLAG): x van het midden en een y net ten zuiden ervan (eenheden,
-// 4 per teken). 0 = recht naar B. Missie 5: m.bridge(46, 22, 31) in tools/maps.py -> x 47*4+2, y (31+3)*4.
-autoViaX: .byte 0, 0, 0, 0, 190, 0, 0, 0
-autoViaS: .byte 0, 0, 0, 0, 136, 0, 0, 0
+// Per missie een doorgang voor de terugweg (BEVRIJD/VLAG): x van het midden en een y net ten zuiden ervan
+// (eenheden, 4 per teken). 0 = recht naar B. Zie tools/maps.py:
+//   missie 4: het hek om het kamp, opening x 30..33 op rij 19 -> x 32*4, y (19+2)*4
+//   missie 5: m.bridge(46, 22, 31) -> x 47*4+2, y (31+3)*4
+autoViaX: .byte 0, 0, 0, 128, 190, 0, 0, 0
+autoViaS: .byte 0, 0, 0, 84, 136, 0, 0, 0
 .errorif autoViaS - autoViaX != MISSION_COUNT, "autoViaX: een getal per missie"
 
 autoT:  .byte 0
+autoIgn: .byte 0
+autoKill: .byte 0
+autoAimT: .byte 0
+autoStk: .byte 0
+autoDir: .byte 0
+autoLX: .byte 0
+autoLY: .byte 0
+autoGX: .byte 0
 autoMode: .byte 0
 autoN:  .byte 0
 autoWp: .byte 0
