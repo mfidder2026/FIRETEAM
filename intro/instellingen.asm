@@ -1,0 +1,26 @@
+// instellingen.asm — gemaakt door intro.py. Niet zelf aanpassen: draai intro.py opnieuw met andere opties.
+.const INTRO_TITEL = "F I R E T E A M"
+.const INTRO_ONDERTITEL = "DRUK OP VUUR OF SPATIE OM TE BEGINNEN"
+.const INTRO_SCROLL = "FIRETEAM ... EEN EIGEN ACTIESPEL VOOR DE COMMODORE 64.     JIJ LEIDT EEN TEAM VAN DRIE SOLDATEN DOOR DRIE MISSIES: HET OEFENTERREIN, DE RIVIER EN HET VIJANDELIJKE KAMP.     BEWEEG HET VIZIER MET DE JOYSTICK IN POORT 2. DRUK KORT OP VUUR EN JE TEAM LOOPT ERHEEN. HOUD VUUR INGEDRUKT EN JE TEAM SCHIET.     WIE VALT, WORDT VERVANGEN DOOR EEN NIEUWE REKRUUT. ER ZIJN ER TWINTIG ... ZORG GOED VOOR ZE.     GEMAAKT IN KICK ASSEMBLER, MET EIGEN GRAPHICS EN EIGEN MUZIEK.     DRUK OP VUUR OF SPATIE OM HET SPEL TE LADEN ...                                                  "
+.const INTRO_KOLOM_TITEL = 12
+.const INTRO_KOLOM_ONDER = 1
+.const INTRO_P0 = 11
+.const INTRO_P1 = 5
+.const INTRO_P2 = 13
+.const INTRO_P3 = 1
+.const INTRO_P4 = 1
+.const INTRO_P5 = 13
+.const INTRO_P6 = 5
+.const INTRO_P7 = 11
+.const INTRO_KLEUR_ONDER = 15
+.const INTRO_KLEUR_SCROLL = 1
+.const INTRO_SCROLLSNELHEID = 1
+.const INTRO_D016_SCROLL = 7         // 38 kolommen + xscroll 7, of 40 kolommen
+.const INTRO_FLITS = 0
+.const INTRO_FLITS_KICK = 2
+.const INTRO_FLITS_SNARE = 8
+.const INTRO_BLIKSEM = 0
+.const INTRO_MUZIEK = 1        // 0 geen, 1 muziek.py, 2 een SID
+#define MUZIEK_MIDI
+#define SCROLL
+.const INTRO_01 = $37          // $36: BASIC-ROM uit (SID onder $a000-$bfff)

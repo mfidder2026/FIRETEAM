@@ -1,0 +1,8 @@
+# macOS
+.DS_Store
+
+# bouwresultaten (opnieuw te maken met ./bouw.sh); de .d64-bestanden blijven wel in de repo
+build/
+*.sym
+*.vs
+*.log

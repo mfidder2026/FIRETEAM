@@ -1,0 +1,74 @@
+# FIRETEAM
+
+Een eigen actiespel voor de Commodore 64, geschreven in Kick Assembler. Je bestuurt van bovenaf een team van drie
+soldaten. Het spel zit in hetzelfde genre als de bekende Amiga-klassiekers, maar alles is zelf gemaakt: de naam, de
+graphics, de kaarten, de teksten en de muziek. Er zit niets in uit een bestaand spel.
+
+## Spelen
+
+Zet `fireteam.d64` (Nederlands) of `fireteam_en.d64` (Engels) in station 8 (bijvoorbeeld in VICE: slepen naar het
+venster), en dan:
+
+```
+LOAD"FIRETEAM",8
+RUN
+```
+
+1. **Intro**: eerst een helikopter die over het oerwoud vliegt, op een open plek landt en het team afzet; vuur of
+   spatie slaat dat over. Dan het plaatje, de titel, een scrolltekst en een hymne. Vuur of spatie: het spel laadt.
+2. **Titelscherm**: logo, mars en marcherende soldaten. Vuur = beginnen.
+3. **Briefing**: de missie en je team.
+4. **Missie**: het slagveld scrolt mee met je team. Beweeg het vizier met de joystick of met W A S D.
+   - **Vuur kort indrukken** of **RETURN**: het team loopt naar het vizier.
+   - **Vuur ingedrukt houden** of **SPATIE**: het team schiet op het vizier.
+5. **Uitslag**. Gevallen soldaten worden aangevuld uit 20 rekruten. Geen rekruten meer: game over.
+
+Drie missies: het oefenterrein, de rivier (met brug) en het vijandelijke kamp.
+
+## Mappen
+
+| Map / bestand | Inhoud |
+|---|---|
+| `ONTWERP.md` | ontwerp, regels, geheugenkaart |
+| `tools/gfx.py` | tekenset (terrein) en sprites → `game/gfx/` |
+| `tools/soldaten.py` | de soldaten als pixeltekeningen; los gestart maakt hij `game/gfx/soldaten.png` |
+| `tools/logo.py` | het titellogo en de menutekenset → `game/gfx/menuset.bin`, `logo*.inc`, `logo.png` |
+| `tools/font.py` | de eigen letters (ook dubbel hoog), iconen en kaderstukken; los gestart: `game/gfx/font.png` |
+| `tools/maps.py` | de drie missies (64×48, als tekst) → `game/maps.asm`, voorbeelden `game/gfx/kaart*.png` |
+| `tools/heli.py` | de helikopterscène: landingskaart (40×98) en sprites (helikopter van bovenaf, schaduw, team) → `intro/heli_*` |
+| `tools/mars.py` | eigen muziek als MIDI: `muziek/mars.mid` (titel) en `muziek/hymne.mid` (intro) |
+| `game/main.asm` | opstart, raster-IRQ, spelverloop, geheugenindeling |
+| `game/schermen.asm` | titel, briefing, uitslag, overwinning en game over |
+| `game/hulp.asm` | wachten, joystick, tekst (ook hoge letters), geluidjes |
+| `game/spel.asm` | de missie: scrollen, camera, team, vizier, kogels, vijanden, statusbalk |
+| `game/teksten.asm` | alle teksten en de namen van de rekruten |
+| `game/teksten_en.asm` | hetzelfde in het Engels, met Engelse namen (bouwen met `-define ENGLISH`) |
+| `game/autotest.asm` | alleen voor testen: een "speler" die zelf de joystick bedient |
+| `intro/` | de intro (gemaakt met `intro.py` van de skill), `intro_laad.asm` met de lader en `heli.asm` (de helikopterscène) |
+| `bouw.sh` | bouwt alles en maakt `fireteam.d64` en `fireteam_en.d64` |
+| `README.md` | korte Engelse handleiding bij de Engelse versie |
+
+## Bouwen
+
+```
+./bouw.sh          # alles, en fireteam.d64 en fireteam_en.d64
+./bouw.sh test     # ook game/build/test.prg: het spel met de testspeler
+```
+
+### Engelse versie
+
+Eén bron, twee talen. `-define ENGLISH` kiest bij het bouwen de Engelse teksten:
+
+- spel: `teksten_en.asm` in plaats van `teksten.asm`, en de Engelse missienamen en opdrachten uit `maps.asm`
+  (`tools/maps.py` schrijft beide talen, de Engelse staat per missie onder `en=`);
+- intro: Engelse ondertitel, scrolltekst en "LOADING..."; de lader laadt het bestand `GAME` in plaats van `SPEL`.
+
+Op `fireteam_en.d64` heten de bestanden `fireteam` en `game`. Los bouwen:
+`cd game && ./build.sh main.asm -define ENGLISH` en `cd intro && ./build.sh intro_laad.asm -define ENGLISH`.
+Twee posities hangen van de taal af (de vlag in de statusbalk en het missienummer op de briefing); die staan
+bovenaan `main.asm`.
+
+De intro heeft ook een testversie: `cd intro && ./build.sh intro_laad.asm -define AUTOTEST` laadt na een paar
+seconden vanzelf het spel, zodat je de hele keten (intro, lader, spel) in VICE kunt nalopen zonder joystick.
+
+Het introplaatje is één keer gemaakt met FLUX via `intro.py`. `bouw.sh` maakt het niet opnieuw.
