@@ -127,13 +127,13 @@ heliScene:
         sta $d405
         lda #$04
         sta $d406
-        lda #$00                    // stem 2: de turbine, zacht en hoog
+        lda #$00                    // stem 2: de motor, een lage brom (75 Hz) door hetzelfde filter (geen hoge fluittoon)
         sta $d407
-        lda #$b4
+        lda #$05
         sta $d408
         lda #$00
         sta $d40c
-        lda #$40
+        lda #$50
         sta $d40d
         lda #$11
         sta $d40b
@@ -141,7 +141,7 @@ heliScene:
         sta $d415
         lda #$28
         sta $d416
-        lda #$51
+        lda #$53                    // filter op stem 1 en 2
         sta $d417
         ldx #heliVarsEind - heliVars - 1
         lda #0
