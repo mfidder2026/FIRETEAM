@@ -120,7 +120,31 @@ autoGoal:
         rts
 !ab:    lda objStage
         beq !a+
-        lda objBX, x
+        lda autoViaX, x             // terug over een brug? eerst opzij naar de brug, dan eroverheen naar het zuiden
+        beq !b+
+        lda leadY
+        cmp autoViaS, x
+        bcs !b+                     // al ten zuiden van de brug
+        lda autoViaX, x
+        sta autoA
+        sec
+        sbc leadX
+        bcs !+
+        eor #$ff
+        adc #1
+!:      cmp #6
+        bcs !opzij+
+        lda autoViaS, x             // recht boven de brug: oversteken (vizier iets voorbij de grens, anders blijft
+        clc                         // de leider er net voor staan)
+        adc #8
+        sta autoB
+        sec
+        rts
+!opzij: lda leadY                   // eerst horizontaal naar de brug
+        sta autoB
+        sec
+        rts
+!b:     lda objBX, x
         sta autoA
         lda objBY, x
         sta autoB
@@ -179,6 +203,12 @@ autoGoal:
         sta autoB
         sec
         rts
+
+// Per missie een brug voor de terugweg (BEVRIJD/VLAG): x van het midden en een y net ten zuiden ervan (eenheden,
+// 4 per teken). 0 = recht naar B. Missie 5: m.bridge(46, 22, 31) in tools/maps.py -> x 47*4+2, y (31+3)*4.
+autoViaX: .byte 0, 0, 0, 0, 190, 0, 0, 0
+autoViaS: .byte 0, 0, 0, 0, 136, 0, 0, 0
+.errorif autoViaS - autoViaX != MISSION_COUNT, "autoViaX: een getal per missie"
 
 autoT:  .byte 0
 autoMode: .byte 0
