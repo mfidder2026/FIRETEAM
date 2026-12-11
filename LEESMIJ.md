@@ -76,6 +76,7 @@ De statusbalk laat zien wat er nog over is: vijanden, doelen of seconden.
 | `game/autotest.asm` | alleen voor testen: een "speler" die zelf de joystick bedient |
 | `intro/` | de intro (gemaakt met `intro.py` van de skill), `intro_laad.asm` met de lader en `heli.asm` (de helikopterscène) |
 | `bouw.sh` | bouwt alles en maakt `fireteam.d64` en `fireteam_en.d64` |
+| `bouw.ps1` | hetzelfde voor Windows (PowerShell) |
 | `plaatjes/` | het logo en de schermafdrukken in `LEESMIJ.md` en `README.md` |
 | `README.md` | Engelse handleiding bij de Engelse versie |
 
@@ -109,6 +110,25 @@ Twee dingen maakt `bouw.sh` niet opnieuw; het resultaat staat in de repo:
 - de muziek (`game/muziek.asm` en `intro/muziek.asm`): `bouw.sh` zet `muziek/mars.mid` (titel: aanvalsmars) en
   `muziek/parade.mid` (intro: parademars) alleen om als `muziek.py` van de C64-skill er is (`C64_SKILL=/pad/naar/map`);
   anders blijven de versies uit de repo staan.
+
+### Bouwen op Windows
+
+`bouw.ps1` doet in PowerShell hetzelfde als `bouw.sh`, zonder zsh. Nodig: Python 3 met Pillow, Java, `KickAss.jar`
+en VICE (de Windows-versie met GTK3, voor `c1541.exe`).
+
+```powershell
+$env:KICKASS_JAR = 'C:\pad\naar\KickAss.jar'
+$env:C1541 = 'C:\pad\naar\vice\bin\c1541.exe'   # als c1541 niet in het PATH staat
+.\bouw.ps1                # alles, en fireteam.d64 en fireteam_en.d64
+.\bouw.ps1 test           # ook game\build\test.prg: het spel met de testspeler
+.\bouw.ps1 test -Start 4  # testspeler die bij missie 5 begint (:start=4)
+```
+
+Zonder variabelen zoekt `bouw.ps1` ook in `C:\Development\C64\kick` en `C:\Development\C64\vice-*\bin`. Weigert
+PowerShell scripts: `powershell -ExecutionPolicy Bypass -File bouw.ps1`. Het script zet `PYTHONUTF8=1`, zodat
+`tools\*.py` net als op de Mac UTF-8 schrijven. `tools/logo.py` vindt Impact op macOS, Windows en Linux (of zet
+`LOGO_FONT`). Het resultaat is byte-voor-byte gelijk aan de macOS-build (getest met Kick Assembler 5.25,
+Python 3.13, Pillow 13, Temurin Java 21 en VICE 3.10 op Windows 11).
 
 ### Engelse versie
 

@@ -22,7 +22,10 @@ W, H = COLS * 4, ROWS * 8                # multicolor-pixels
 FACE, MID, DEPTH = 7, 8, 9               # kleur-RAM (0-7), $d022, $d023
 LOGO_BASE = 64                           # eigen titeltekenset op $3000: 0-63 letters (uit de speltekenset)
 BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
-FONT = '/System/Library/Fonts/Supplemental/Impact.ttf'
+FONT_PADEN = ['/System/Library/Fonts/Supplemental/Impact.ttf',                     # macOS
+              os.path.join(os.environ.get('WINDIR', r'C:\Windows'), 'Fonts', 'impact.ttf'),  # Windows
+              '/usr/share/fonts/truetype/msttcorefonts/Impact.ttf']                # Linux (ttf-mscorefonts)
+FONT = os.environ.get('LOGO_FONT') or next((p for p in FONT_PADEN if os.path.isfile(p)), FONT_PADEN[0])
 
 
 def render_mask():
