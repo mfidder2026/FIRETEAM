@@ -481,11 +481,20 @@ briefingScreen:
         sta t0
         lda #8
         sta t1
-        lda mission
-        clc
-        adc #49                 // schermcode van '1'
+        lda mission             // missienummer, groot: 1-9 of 10 (twee cijfers)
+        cmp #9
+        bcc !+
+        lda #49                 // '1'
         ldx #1
         ldy #BRIEF_DIGIT_COL
+        jsr printBigChar
+        lda #48                 // '0'
+        ldy #BRIEF_DIGIT_COL + 1
+        bne !pr+
+!:      clc
+        adc #49                 // schermcode van '1'
+        ldy #BRIEF_DIGIT_COL
+!pr:    ldx #1
         jsr printBigChar
         ldx mission             // naam, groot
         lda nameLo, x

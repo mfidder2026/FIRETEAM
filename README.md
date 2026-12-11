@@ -19,6 +19,12 @@ from the [latest release](https://github.com/mfidder2026/FIRETEAM/releases/lates
 | Title screen with attack march | Briefing: the mission and your team | Mission 1: the training ground |
 | <img src="plaatjes/en_missie2.png" width="300" alt="Mission 2: the river"> | <img src="plaatjes/en_missie3.png" width="300" alt="Mission 3: the enemy camp"> | <img src="plaatjes/en_uitslag.png" width="300" alt="Debriefing: kills, stars and ranks"> |
 | Mission 2: the river | Mission 3: the enemy camp | Debriefing: kills, stars and ranks |
+| <img src="plaatjes/en_missie4.png" width="300" alt="Mission 4: the hostages, the freed pilots follow the team"> | <img src="plaatjes/en_missie5.png" width="300" alt="Mission 5: capture the flag"> | <img src="plaatjes/en_missie6.png" width="300" alt="Mission 6: the airfield"> |
+| Mission 4: the hostages, the freed pilots follow the team | Mission 5: capture the flag | Mission 6: the airfield |
+| <img src="plaatjes/en_missie7.png" width="300" alt="Mission 7: Hamburger Hill, hold the hilltop"> | <img src="plaatjes/en_missie8.png" width="300" alt="Mission 8: Operation Desert Storm"> | <img src="plaatjes/en_missie9.png" width="300" alt="Mission 9: Operation Polar Bear, by the frozen lake"> |
+| Mission 7: Hamburger Hill, hold the hilltop | Mission 8: Operation Desert Storm | Mission 9: Operation Polar Bear, by the frozen lake |
+| <img src="plaatjes/en_briefing10.png" width="300" alt="Briefing for mission 10"> | <img src="plaatjes/en_missie10.png" width="300" alt="Mission 10: the ruins, a hand grenade explodes"> |  |
+| Briefing for mission 10 | Mission 10: the ruins, a hand grenade explodes |  |
 
 ## Playing
 

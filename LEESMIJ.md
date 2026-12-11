@@ -18,6 +18,12 @@ graphics, de kaarten, de teksten en de muziek. Er zit niets in uit een bestaand 
 | Titelscherm met aanvalsmars | Briefing: de missie en je team | Missie 1: het oefenterrein |
 | <img src="plaatjes/nl_missie2.png" width="300" alt="Missie 2: de rivier"> | <img src="plaatjes/nl_missie3.png" width="300" alt="Missie 3: het vijandelijke kamp"> | <img src="plaatjes/nl_uitslag.png" width="300" alt="Uitslag: treffers, sterren en rangen"> |
 | Missie 2: de rivier | Missie 3: het vijandelijke kamp | Uitslag: treffers, sterren en rangen |
+| <img src="plaatjes/nl_missie4.png" width="300" alt="Missie 4: de gijzelaars"> | <img src="plaatjes/nl_missie5.png" width="300" alt="Missie 5: verover de vlag"> | <img src="plaatjes/nl_missie6.png" width="300" alt="Missie 6: het vliegveld, een granaat op de landingsbaan"> |
+| Missie 4: de gijzelaars | Missie 5: verover de vlag | Missie 6: het vliegveld, een granaat op de landingsbaan |
+| <img src="plaatjes/nl_missie7.png" width="300" alt="Missie 7: Hamburger Hill, houd de heuveltop vast"> | <img src="plaatjes/nl_missie8.png" width="300" alt="Missie 8: Operatie Woestijnstorm"> | <img src="plaatjes/nl_missie9.png" width="300" alt="Missie 9: Operatie IJsbeer, de radarpost in de sneeuw"> |
+| Missie 7: Hamburger Hill, houd de heuveltop vast | Missie 8: Operatie Woestijnstorm | Missie 9: Operatie IJsbeer, de radarpost in de sneeuw |
+| <img src="plaatjes/nl_briefing10.png" width="300" alt="Briefing van missie 10"> | <img src="plaatjes/nl_missie10.png" width="300" alt="Missie 10: de ruïnes, een handgranaat ontploft"> |  |
+| Briefing van missie 10 | Missie 10: de ruïnes, een handgranaat ontploft |  |
 
 ## Spelen
 

@@ -14,7 +14,7 @@ titleText:
 
 briefText:
         TXTB(1, 2, 7, 8, "MISSIE")
-        TXTB(1, 11, 7, 8, "VAN " + MISSION_COUNT)
+        TXTB(1, 12, 7, 8, "VAN " + MISSION_COUNT)
         TXT(23, 6, 1, "DRUK OP VUUR OM TE BEGINNEN")
         .byte $ff
 
