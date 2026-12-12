@@ -54,7 +54,8 @@ boven de tekenbank) met de voorraad, daarna de vlag en het missienummer.
     kaartwijziging per doelwit) met een ontploffing.
   - **HOUD** (7): de tijd (30 s) loopt alleen terwijl de leider op de top (A) staat; daarna gaat onze vlag omhoog.
   - **VEROVER** (8): eerst alle vijanden, dan naar de oliebron (A).
-- Sluipschutters (missie 10, `sluip.asm`): doelwitten met `tgtSnipe`. Om de 70-133 beelden schiet een nest dat nog
+- Missie 11-16 (`objAll`): de opdracht telt pas als ook alle vijanden uitgeschakeld zijn (`allDown` in `doel.asm`).
+- Sluipschutters (missie 10 en de mitrailleursnesten van missie 14, `sluip.asm`): doelwitten met `tgtSnipe`. Om de 70-133 beelden schiet een nest dat nog
   heel is op een soldaat binnen 80 x 56 eenheden (een gewone vijand: 56 x 44), op de borst (hooguit 2 eenheden
   ernaast) en met een lange kogel. De kogel begint net buiten het nest aan de kant van de soldaat; muren houden hem tegen.
 - Een kaartwijziging is een lijst (hoog, laag, teken) in de kaartbuffer; daarna tekent het spel het veld opnieuw.
@@ -84,13 +85,17 @@ boven de tekenbank) met de voorraad, daarna de vlag en het missienummer.
 | Adres | Inhoud |
 |---|---|
 | `$02`–`$19` | zeropage (het spel keert nooit terug naar BASIC) |
+| `$0334`–`$03fb` | alleen tijdens het laden: de lader van het intro (laadt GAME en DATA, dan `jmp $0810`) |
 | `$0400`–`$07e7` | scherm |
 | `$0801`–`$1fff` | BASIC-regel, ingang op `$0810`, IRQ en de missie (`spel.asm`); nu tot `$1f89` (bijna vol: nieuwe code gaat in de data) |
-| `$2000`–`$2bbf` | 47 sprites (pointer 128 en verder; de laatste 7: granaat en ontploffing); plaats tot `$2fff` (64 sprites) |
+| `$2000`–`$2bbf` | 47 sprites (pointer 128 en verder; de laatste 7: granaat en ontploffing) |
+| `$2bc0`–`$2fff` | code achter de sprites: `sluip.asm` en `granaat.asm` (vol tot op een paar bytes) |
 | `$3000`–`$37ff` | menutekenset: 0–63 eigen letters, 64–149 logo, hoge letters, kader, iconen (`tools/logo.py`) |
 | `$3800`–`$3fff` | speltekenset: 0–63 eigen letters, 64–195 vaste terreintekens, 196–238 de tekenbank van de missie, 239 het granaaticoon, 240–247 kogels, 248–254 iconen |
-| `$4000`–`$baf1` | data (tekentabellen, tekenbanken en animaties, teksten, tien kaarten, muziek), daarna `schermen.asm`, `hulp.asm`, `doel.asm`, `sluip.asm` en `granaat.asm`. Dit loopt voorbij `$a000`: het spel zet daarom bij de start de BASIC-ROM uit (`$01 = $36`) |
-| `$c000`–`$cbff` | kaartbuffer van de lopende missie |
+| `$4000`–`$bfff` | data (tekentabellen, tekenbanken en animaties, teksten, de kleinste kaarten, muziek), daarna `schermen.asm`, `hulp.asm`, `doel.asm` en `hoog.asm`. Dit loopt voorbij `$a000`: het spel zet daarom bij de start de BASIC-ROM uit (`$01 = $36`) |
+| `$c000`–`$cbff` | kaartbuffer van de lopende missie. In het bestand staan hier eerst kaarten voor `$d000`: `hiInit` zet `$c000`–`$cfff` bij de start (met `sei`, `$01 = $34`) onder de I/O |
+| `$d000`–`$dfff` | RAM onder de I/O: ingepakte kaarten (`maps_hoogd.asm`) |
+| `$e000`–`$fff9` | RAM onder de KERNAL: de grootste ingepakte kaarten (`maps_hoog.asm`), los op de schijf als bestand DATA. `loadMission` pakt een kaart uit met `$01 = $34` en de NMI op een `rti` |
 
 ## Helikopterscène (intro)
 

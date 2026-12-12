@@ -44,10 +44,12 @@ cd ..
 rm -f fireteam.d64 fireteam_en.d64
 "$C1541" -format "fireteam,26" d64 fireteam.d64 \
   -write intro/build/intro_laad.prg fireteam \
-  -write game/build/main.prg spel
+  -write game/build/main.prg spel \
+  -write game/build/data.prg data
 "$C1541" -format "fireteam,en" d64 fireteam_en.d64 \
   -write intro/build/intro_laad_en.prg fireteam \
-  -write game/build/main_en.prg game
+  -write game/build/main_en.prg game \
+  -write game/build/data.prg data
 "$C1541" -attach fireteam.d64 -dir
 "$C1541" -attach fireteam_en.d64 -dir
 print "[bouw] klaar: fireteam.d64 (Nederlands) en fireteam_en.d64 (Engels)  (LOAD\"FIRETEAM\",8 en RUN)"

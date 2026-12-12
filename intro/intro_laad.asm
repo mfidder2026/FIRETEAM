@@ -18,7 +18,7 @@
 #if ENGLISH
 .const ONDERTITEL = "PRESS FIRE OR SPACE TO START"
 .const KOLOM_ONDER = 6
-.const SCROLLTEKST = "FIRETEAM ... AN ORIGINAL ACTION GAME FOR THE COMMODORE 64.     YOU LEAD A TEAM OF THREE SOLDIERS THROUGH EIGHT MISSIONS: FROM THE TRAINING GROUND AND THE RIVER TO FREEING HOSTAGES, CAPTURING THE FLAG, THE AIRFIELD, HAMBURGER HILL AND OPERATION DESERT STORM.     MOVE THE CROSSHAIR WITH THE JOYSTICK IN PORT 2. TAP FIRE AND YOUR TEAM MOVES THERE. HOLD FIRE AND YOUR TEAM OPENS FIRE.     NO JOYSTICK? USE W A S D, RETURN AND SPACE.     WHOEVER FALLS IS REPLACED BY A NEW RECRUIT. THERE ARE THIRTY OF THEM ... TAKE GOOD CARE OF THEM.     MADE IN KICK ASSEMBLER, WITH ORIGINAL GRAPHICS AND ORIGINAL MUSIC.     PRESS FIRE OR SPACE TO LOAD THE GAME ...                                                  "
+.const SCROLLTEKST = "FIRETEAM ... AN ORIGINAL ACTION GAME FOR THE COMMODORE 64.     YOU LEAD A TEAM OF THREE SOLDIERS THROUGH SIXTEEN MISSIONS: FROM THE TRAINING GROUND AND THE RIVER TO FREEING HOSTAGES, CAPTURING THE FLAG, HAMBURGER HILL, THE DESERT, THE SNOW AND THE CITY. AND THEN: STEALING A HELICOPTER, THE GREEN HELL OF THE JUNGLE, A TROPICAL ISLAND, THE TRENCHES, AN UNDERGROUND BUNKER AND THE RAIL YARD.     MOVE THE CROSSHAIR WITH THE JOYSTICK IN PORT 2. TAP FIRE AND YOUR TEAM MOVES THERE. HOLD FIRE AND YOUR TEAM OPENS FIRE.     NO JOYSTICK? USE W A S D, RETURN AND SPACE.     WHOEVER FALLS IS REPLACED BY A NEW RECRUIT. THERE ARE THIRTY OF THEM ... TAKE GOOD CARE OF THEM.     MADE IN KICK ASSEMBLER, WITH ORIGINAL GRAPHICS AND ORIGINAL MUSIC.     PRESS FIRE OR SPACE TO LOAD THE GAME ...                                                  "
 #else
 .const ONDERTITEL = INTRO_ONDERTITEL
 .const KOLOM_ONDER = INTRO_KOLOM_ONDER
@@ -179,26 +179,48 @@ wachtVuur:
         stx $dc00
         and #$10
         bne wachtVuur
+.const LADER = $0334                // de lader: het spel vult $0801-$cfff en $e000-$fff9
 laadSpel:
         sei
-        ldx #laderEind - laderBron  // de lader naar $c000: het spel overschrijft $0801-$6fff, ook deze intro
+        ldx #laderEind - laderBron  // de lader naar $0334: het spel vult $0801-$cfff en $e000-$fff9
 !:      lda laderBron - 1, x
-        sta $c000 - 1, x
+        sta LADER - 1, x
         dex
         bne !-
-!:      lda introSet, x             // en de gewone letters naar $c800 (VIC-bank 3) voor "LADEN..."
-        sta $c800, x
+        lda #$34                    // alles RAM: letters en scherm van "LADEN..." onder de I/O (VIC-bank 3)
+        sta $01
+!:      lda introSet, x             // de letters naar $d800
+        sta $d800, x
         lda introSet + $100, x
-        sta $c900, x
+        sta $d900, x
+        lda #$20                    // scherm $dc00 leeg
+        sta $dc00, x
+        sta $dd00, x
+        sta $de00, x
+        sta $dee8, x
         inx
         bne !-
-        jmp $c000
+        ldx #laadTekstEind - laadTekst - 1
+!:      lda laadTekst, x
+        sta $dc00 + 12 * 40 + 20 - [laadTekstEind - laadTekst] / 2, x
+        dex
+        bpl !-
+        lda #$37
+        sta $01
+        jmp LADER
+laadTekst:
+#if ENGLISH
+        .text "LOADING..."
+#else
+        .text "LADEN..."
+#endif
+laadTekstEind:
 #if AUTOTEST
 autoT:  .byte 0, 0, 0
 #endif
 
 laderBron:
-.pseudopc $c000 {
+.pseudopc LADER {
         lda #$37                    // basic, io en kernal zichtbaar
         sta $01
         lda #0
@@ -218,26 +240,16 @@ laderBron:
         sta $d011
         lda #$c8
         sta $d016
-        lda #$32                    // scherm $cc00, tekens $c800: het stencilschrift
+        lda #$76                    // scherm $dc00, tekens $d800: het stencilschrift
         sta $d018
         lda $dd00
         and #$fc                    // VIC-bank 3 ($c000-$ffff)
         sta $dd00
         lda #$81                    // CIA-timer-IRQ weer aan: de kernal verwacht hem
         sta $dc0d
-        ldx #0                      // scherm leeg
-        lda #$20
-!:      sta $cc00, x
-        sta $cd00, x
-        sta $ce00, x
-        sta $cee8, x
-        inx
-        bne !-
         ldx #laadTekstEind - laadTekst - 1
-!:      lda laadTekst, x
-        sta $cc00 + 12 * 40 + 20 - [laadTekstEind - laadTekst] / 2, x
-        lda #13
-        sta $d800 + 12 * 40 + 20 - [laadTekstEind - laadTekst] / 2, x
+        lda #13                     // kleur van "LADEN..."
+!:      sta $d800 + 12 * 40 + 20 - [laadTekstEind - laadTekst] / 2, x
         dex
         bpl !-
         lda #$1b                    // tekststand
@@ -256,6 +268,13 @@ laderBron:
         lda #0
         jsr $ffd5                   // LOAD
         bcs laadFout
+        lda #dataEind - dataNaam    // en de extra kaarten: DATA naar $e000 (RAM onder de KERNAL)
+        ldx #<dataNaam
+        ldy #>dataNaam
+        jsr $ffbd                   // SETNAM
+        lda #0
+        jsr $ffd5                   // LOAD (zelfde station, adres uit het bestand)
+        bcs laadFout
         lda #$0b                    // beeld uit, VIC-bank 0 terug: het spel zet zelf zijn scherm aan
         sta $d011
         lda $dd00
@@ -266,13 +285,8 @@ laadFout:
         lda #2                      // rode rand: SPEL niet gevonden
         sta $d020
         jmp laadFout
-laadTekst:
-#if ENGLISH
-        .text "LOADING..."
-#else
-        .text "LADEN..."
-#endif
-laadTekstEind:
+dataNaam: .byte $44, $41, $54, $41 // "DATA" in PETSCII
+dataEind:
 #if ENGLISH
 naam:   .byte $47, $41, $4d, $45   // "GAME" in PETSCII (bestandsnamen zijn geen schermcodes)
 #else
@@ -281,6 +295,7 @@ naam:   .byte $53, $50, $45, $4c   // "SPEL" in PETSCII (bestandsnamen zijn geen
 naamEind:
 }
 laderEind:
+.errorif laderEind - laderBron > $03fc - LADER, "lader past niet in $0334-$03fb"
 
 irqTekst:                           // regel 205: tekststand voor rij 20-24
         lda #$1b

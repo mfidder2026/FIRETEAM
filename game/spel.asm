@@ -90,8 +90,7 @@ missionSetup:
         sta ptr
         lda mapHi, x
         sta ptr + 1
-        jsr unpackMap
-        jsr loadBank
+        jsr loadMission             // kaart en tekenbank, ook uit het RAM onder ROM (hoog.asm)
         jsr grenInit
         ldx mission                 // kleuren van het terrein: per missie (de woestijn is geel)
         lda palMc1, x

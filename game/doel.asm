@@ -8,6 +8,7 @@
 //   VERNIETIG        alle doelwitten kapotschieten (tekens met FLAG_TARGET, elk doelwit heeft een aantal treffers)
 //   HOUD             naar A en daar blijven tot de tijd om is (de tijd loopt alleen als de leider op de top staat)
 //   VEROVER          alle vijanden uitschakelen, dan naar A
+// objAll (missie 11-16): de opdracht telt pas als ook alle vijanden uitgeschakeld zijn
 
 .const REACH = 12                   // A of B bereikt: leider binnen 12 eenheden (3 tekens) in x en in y
 .const HOSTAGES = 2                 // gevangenen; ze gebruiken de sprites van vijand 2 en 3 (die komen dan niet)
@@ -83,12 +84,20 @@ objUpdate:
         jmp !no+
 !b:     jsr nearB
         jcc !no+
+        jsr allDown
+        jcc !no+
         jsr patchB
         jmp !won+
 
 !tgt:   lda tgtLeft
-        jeq !won+
         jne !no+
+        jsr allDown
+        jcs !won+
+        lda objStage                // doelwitten weg, er lopen nog vijanden rond: één keer melden
+        jne !no+
+        inc objStage
+        jsr showMsg
+        jmp !no+
 
 !houd:  jsr nearA
         jcc !no+                    // niet op de top: de tijd staat stil
@@ -126,6 +135,17 @@ objUpdate:
         sec
         rts
 !no:    clc
+        rts
+
+// C=1 als de missie geen 'alle vijanden' eist, of als ze allemaal uitgeschakeld zijn
+allDown:
+        ldx mission
+        lda objAll, x
+        beq !+
+        lda killed
+        cmp enemyTotal, x
+        rts
+!:      sec
         rts
 
 // C=1 als de leider bij A (of B) staat

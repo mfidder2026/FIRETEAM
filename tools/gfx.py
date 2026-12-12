@@ -1037,6 +1037,97 @@ frames_of('NEST', 2, 2, [_nest(False), _nest(False), _nest(True), _nest(False)],
           tex=True)
 
 
+
+# ---------------------------------------------------------------- missies 11-16
+def _heli():
+    """transporthelikopter van bovenaf (4 x 3), neus naar rechts, rotorbladen als donkere strepen"""
+    g = Grid(16, 24)
+    for y in range(8, 17):                                        # romp: een lange ovaal
+        for x in range(1, 14):
+            dx, dy = (x - 7) / 6.5, (y - 12) / 4.2
+            if dx * dx + dy * dy <= 1:
+                g.put(x, y, 'l' if dy < -0.2 else 'g')
+    g.rect(11, 10, 13, 13, 'd')                                   # cockpitraam (kleur-RAM)
+    g.line(0, 12, -1, 12, 'o')
+    for x in range(0, 3):                                         # staart naar links
+        g.put(x, 11, 'o'); g.put(x, 12, 'l')
+    g.rect(0, 9, 0, 14, 'o')                                      # staartrotor
+    for y in range(8, 17):
+        g.put(14 if y in (11, 12, 13) else 15, y, '.')
+    for t in range(-11, 12):                                      # twee rotorbladen in een X over de romp
+        g.put(7 + t * 0.6, 12 + t, 'o')
+        g.put(7 - t * 0.6, 12 + t, 'o')
+    g.rect(6, 11, 8, 13, 'o')                                     # rotornaaf
+    for x in range(2, 14, 3):                                     # schaduw onder de romp
+        g.put(x, 17, 'o')
+    return g.rows()
+add_canvas('HELI', drawn(4, 3, _heli()), False, True)
+
+
+def _munitie():
+    """munitiedepot (2 x 2): opgestapelde kisten onder een net"""
+    g = Grid(8, 16)
+    for y in range(1, 15):
+        for x in range(0, 8):
+            g.put(x, y, 'l' if (y % 5 == 1 or x % 4 == 0) else 'g')
+    for y in range(1, 15, 5):
+        g.line(0, y, 7, y, 'o')
+    for x in range(0, 8, 4):
+        g.line(x, 1, x, 14, 'o')
+    for y in range(2, 15, 2):                                     # het net: een ruit van donkere stippen
+        for x in range(1 + (y // 2) % 2, 8, 2):
+            if g.get(x, y) != 'o':
+                g.put(x, y, 'o')
+    g.rect(2, 6, 5, 8, 'd')                                       # gevarenteken
+    g.line(0, 15, 7, 15, 'o')
+    return g.rows()
+add_canvas('MUNITIE', drawn(2, 2, _munitie()), False, True, target=True)
+
+# rails (horizontaal), perron, goederenwagon, locomotief, trap naar buiten, lamp
+add('SPOOR', drawn(1, 1, ['o.o.', 'llll', 'o.o.', 'o.o.', 'o.o.', 'llll', 'o.o.', '....'], tex=False).char(0, 0),
+    True, False)
+add('PERRON', drawn(1, 1, ['llll', 'lllo', 'llll', 'llll', 'llll', 'lllo', 'llll', 'oooo'], tex=False).char(0, 0),
+    True, False)
+
+
+def _wagon(loc=False):
+    g = Grid(16, 16)
+    g.rect(0, 2, 15, 13, 'o')
+    for y in range(3, 13):
+        for x in range(1, 15):
+            g.put(x, y, 'd' if not loc else ('l' if y < 8 else 'g'))
+    if loc:
+        g.rect(10, 4, 14, 11, 'o')                                # cabine
+        g.rect(11, 5, 13, 7, 'd')                                 # raampje
+        g.rect(3, 6, 4, 9, 'o')                                   # schoorsteen
+        g.put(3, 6, 'l')
+        for x in range(1, 9, 2):
+            g.put(x, 12, 'o')
+    else:
+        for x in range(2, 15, 3):                                 # dakribben
+            g.line(x, 3, x, 12, 'o')
+        g.line(1, 7, 14, 7, 'l')
+    g.line(0, 14, 15, 14, '.')
+    for x in (2, 3, 12, 13):                                      # wielen onder de bak
+        g.put(x, 14, 'o'); g.put(x, 1, 'o')
+    return g.rows()
+add_canvas('WAGON', drawn(4, 2, _wagon()), False, True)
+add_canvas('LOC', drawn(4, 2, _wagon(True)), False, True)
+
+
+def _trap():
+    g = Grid(8, 16)
+    g.rect(0, 0, 7, 15, 'o')
+    for y in range(1, 15):
+        for x in range(1, 7):
+            g.put(x, y, 'l' if y % 3 == 1 else 'g')               # treden, naar boven lichter
+    g.rect(2, 0, 5, 0, 'l')
+    return g.rows()
+add_canvas('TRAP', drawn(2, 2, _trap(), tex=False), True, False)
+frames_of('LAMP', 1, 1, [['....', '.oo.', 'oddo', 'oddo', '.oo.', '....', '....', '....'],
+                         ['....', '.oo.', 'oggo', 'oggo', '.oo.', '....', '....', '....']],
+          False, False, shift=4)
+
 # hires-tekens voor de statusbalk (kleur-RAM < 8 = hires)
 HIRES = {'LIJN': [0, 0, 0, 0, 0, 0, 0, 0xff], 'BLOK': [0xff] * 8, 'HART': [0, 0x66, 0xff, 0xff, 0x7e, 0x3c, 0x18, 0]}
 for n, d in HIRES.items():
@@ -1063,6 +1154,13 @@ BANKS = [
     ['RADAR', 'ANTENNE', 'BARAK', 'HOOP', 'SCHROOTS', 'TANK', 'VATEN', 'TOREN'],          # 9 de sneeuw
     [f'MUUR{m}' for m in range(16)] + ['PUIN', 'PUIN1', 'AUTO', 'NEST', 'KRATER', 'KRATER2', 'VUUR', 'STOMP',
                                        'VATEN'],                                 # 10 de stad
+    ['HELI', 'KOOI', 'KOOIOPEN', 'BAAN', 'BAAN_STREEP', 'BAAN_KOP', 'BAANN', 'BAANZ', 'HANGAAR', 'WINDZAK'],  # 11
+    ['MUNITIE', 'KRATERG', 'TOREN', 'TENT', 'VUUR', 'BOOT', 'RIET'],              # 12 groene hel
+    [f'MUUR{m}' for m in range(16)] + ['BOOT', 'TOREN', 'VUUR', 'RIET'],          # 13 het eiland
+    ['GRAAF', 'GRAAF_L', 'GRAAF_R', 'DRAAD', 'NEST', 'KRATER', 'KRATER2', 'KRATERG', 'DOODBOOM', 'HELMKRUIS',
+     'STOMP', 'PUIN', 'PUIN1', 'BUNKER'],                                         # 14 de loopgraven
+    [f'MUUR{m}' for m in range(16)] + ['KOOI', 'KOOIOPEN', 'TRAP', 'LAMP', 'VATEN'],   # 15 de bunker
+    ['SPOOR', 'PERRON', 'WAGON', 'LOC', 'BARAK', 'TOREN', 'VATEN', 'HOOP'],        # 16 het rangeerterrein
 ]
 # geanimeerde tekens: naam -> (beelden na het eerste, snelheid: een nieuw beeld om de 2**shift beelden)
 ANIMS = dict(ANIMS_PENDING)

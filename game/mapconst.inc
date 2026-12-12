@@ -1,5 +1,5 @@
 // gemaakt door tools/maps.py
-.const MISSION_COUNT = 10
+.const MISSION_COUNT = 16
 .const MAP_W = 64
 .const MAP_H = 48
 .const OBJ_VERNIETIG_ALLES = 0

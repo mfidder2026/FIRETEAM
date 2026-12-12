@@ -101,6 +101,7 @@ main:   sei
         txs
         lda #$36                    // BASIC-ROM uit: de data loopt door tot voorbij $a000 (KERNAL en I/O blijven)
         sta $01
+        jsr hiInit                  // kaarten van $c000 naar $d000 (hoog.asm)
         lda #$7f
         sta $dc0d           // CIA-IRQ's uit: alleen onze raster-IRQ
         lda $dc0d
@@ -256,7 +257,9 @@ rowHi:      .fill 25, >[SCREEN + i * 40]
 
 *= SPRITES "Sprites"
         .import binary "gfx/sprites.bin"
-.errorif * > MENU_CHARSET, "sprites lopen de menutekenset in: $" + toHexString(*)
+#import "sluip.asm"                 // sluipschutters en mitrailleursnesten (achter de sprites: daar is nog plek)
+#import "granaat.asm"               // handgranaten (SPATIE)
+.errorif * > MENU_CHARSET, "sprites en code lopen de menutekenset in: $" + toHexString(*)
 *= MENU_CHARSET "Menutekens"
         .import binary "gfx/menuset.bin"
 *= CHARSET "Tekenset"
@@ -271,15 +274,33 @@ rowHi:      .fill 25, >[SCREEN + i * 40]
 #import "teksten.asm"
 #endif
 #import "maps.asm"
+#if AUTOTEST
+muziek_init:                        // testspeler: geen muziek (scheelt ruimte voor autotest.asm)
+muziek_play:
+        rts
+#else
 #import "muziek.asm"                // tools/mars.py -> muziek.py (eigen mars)
+#endif
 #import "gfx/logo.inc"
 #import "schermen.asm"
 #import "hulp.asm"
 #import "doel.asm"                  // de opdracht van een missie
-#import "sluip.asm"                 // sluipschutters (missie 10)
-#import "granaat.asm"               // handgranaten (SPATIE)
+#import "hoog.asm"                  // kaarten in het RAM onder I/O en KERNAL
 #if AUTOTEST
 #import "autotest.asm"
 #endif
 .errorif * > MAPBUF, "data loopt de kaartbuffer in: $" + toHexString(*)
+
+*= MAPBUF "Kaarten voor $d000"      // in het bestand op $c000; hiInit zet ze onder de I/O
+.pseudopc $d000 {
+#import "maps_hoogd.asm"
+hoogdEind:
+}
+.errorif hoogdEind > $e000, "kaarten onder de I/O: te groot"
+
+.segmentdef Hoog [start=$e000, max=$fff9]
+.file [name="build/data.prg", segments="Hoog"]
+.segment Hoog
+#import "maps_hoog.asm"
+.segment Default
 .errorif BANK_MISSIONS != MISSION_COUNT, "gfx.py BANKS: een bank per missie"

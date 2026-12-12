@@ -24,6 +24,10 @@ graphics, de kaarten, de teksten en de muziek. Er zit niets in uit een bestaand 
 | Missie 7: Hamburger Hill, houd de heuveltop vast | Missie 8: Operatie Woestijnstorm | Missie 9: Operatie IJsbeer, de radarpost in de sneeuw |
 | <img src="plaatjes/nl_briefing10.png" width="300" alt="Briefing van missie 10"> | <img src="plaatjes/nl_missie10.png" width="300" alt="Missie 10: de ruïnes, een handgranaat ontploft"> |  |
 | Briefing van missie 10 | Missie 10: de ruïnes, een handgranaat ontploft |  |
+| <img src="plaatjes/nl_missie11.png" width="300" alt="Missie 11: Operatie Wervelwind, het vliegveld met de gevangen piloten"> | <img src="plaatjes/nl_missie12.png" width="300" alt="Missie 12: Groene hel, een depot vliegt de lucht in"> | <img src="plaatjes/nl_missie13.png" width="300" alt="Missie 13: het eiland, het vijandelijke fort"> |
+| Missie 11: Operatie Wervelwind, het vliegveld met de gevangen piloten | Missie 12: Groene hel, een depot vliegt de lucht in | Missie 13: het eiland, het vijandelijke fort |
+| <img src="plaatjes/nl_missie14.png" width="300" alt="Missie 14: de loopgraven"> | <img src="plaatjes/nl_missie15.png" width="300" alt="Missie 15: de bunker"> | <img src="plaatjes/nl_missie16.png" width="300" alt="Missie 16: het rangeerterrein"> |
+| Missie 14: de loopgraven | Missie 15: de bunker | Missie 16: het rangeerterrein |
 
 ## Spelen
 
@@ -48,7 +52,7 @@ RUN
      wat schade. Zes granaten per missie (het groene icoon in de statusbalk); je eigen team raakt hij niet.
 5. **Uitslag**. Gevallen soldaten worden aangevuld uit 30 rekruten. Geen rekruten meer: game over.
 
-Tien missies, elk met een eigen opdracht:
+Zestien missies, elk met een eigen opdracht:
 
 | # | Missie | Opdracht |
 |---|---|---|
@@ -62,6 +66,14 @@ Tien missies, elk met een eigen opdracht:
 | 8 | Operatie Woestijnstorm | in de woestijn: schakel de bewaking uit en neem dan de oliebron in |
 | 9 | Operatie IJsbeer | in de sneeuw, in wit-grijze camouflage: blaas de twee radarschotels en de brandstoftanks op |
 | 10 | De ruïnes | in een platgebombardeerde stad: schakel de sluipschutters in hun nesten uit; ze schieten van ver en zuiver, muren geven dekking |
+| 11 | Operatie Wervelwind | op een vliegveld: bevrijd twee piloten uit een kooi en breng ze naar de helikopter |
+| 12 | Groene hel | diep in het oerwoud, over de rivier: blaas drie munitiedepots op |
+| 13 | Het eiland | een tropisch eiland met een fort: pak de vijandelijke vlag en breng hem naar de landingsboten |
+| 14 | De loopgraven | niemandsland met loopgraven en prikkeldraad: schakel drie mitrailleursnesten uit die schieten als sluipschutters |
+| 15 | De bunker | een ondergronds bunkerstelsel: bevrijd de gevangenen uit hun cel en breng ze via de trap naar buiten |
+| 16 | Het rangeerterrein | een station met een rangeerterrein vol wagons: maak het vrij en neem de locomotief in |
+
+Vanaf missie 11 telt elke opdracht pas als ook alle vijanden uitgeschakeld zijn.
 
 De statusbalk laat zien wat er nog over is: vijanden, doelen of seconden.
 
@@ -74,7 +86,7 @@ De statusbalk laat zien wat er nog over is: vijanden, doelen of seconden.
 | `tools/soldaten.py` | de soldaten als pixeltekeningen; los gestart maakt hij `game/gfx/soldaten.png` |
 | `tools/logo.py` | het titellogo en de menutekenset → `game/gfx/menuset.bin`, `logo*.inc`, `logo.png` |
 | `tools/font.py` | de eigen letters (ook dubbel hoog), iconen en kaderstukken; los gestart: `game/gfx/font.png` |
-| `tools/maps.py` | de tien missies (64×48, als tekst) met hun opdracht → `game/maps.asm`, voorbeelden `game/gfx/kaart*.png` |
+| `tools/maps.py` | de zestien missies (64×48, als tekst) met hun opdracht → `game/maps.asm`, voorbeelden `game/gfx/kaart*.png` |
 | `tools/heli.py` | de helikopterscène: landingskaart (40×98) en sprites (helikopter van bovenaf, schaduw, team) → `intro/heli_*` |
 | `tools/mars.py` | eigen muziek als MIDI: `muziek/mars.mid` (titel: aanvalsmars) en `muziek/parade.mid` (intro: parademars) |
 | `game/main.asm` | opstart, raster-IRQ, spelverloop, geheugenindeling |
@@ -82,7 +94,7 @@ De statusbalk laat zien wat er nog over is: vijanden, doelen of seconden.
 | `game/hulp.asm` | wachten, joystick, tekst (ook hoge letters), geluidjes |
 | `game/spel.asm` | de missie: scrollen, camera, team, vizier, kogels, vijanden, statusbalk |
 | `game/doel.asm` | de opdracht van een missie: kooi, vlag, doelwitten, heuvel vasthouden, gijzelaars die meelopen |
-| `game/sluip.asm` | de sluipschutters van missie 10 |
+| `game/sluip.asm` | de sluipschutters van missie 10 en de mitrailleursnesten van missie 14 |
 | `game/granaat.asm` | handgranaten (SPATIE): worp in een boog, ontploffing, schade |
 | `game/teksten.asm` | alle teksten en de namen van de rekruten |
 | `game/teksten_en.asm` | hetzelfde in het Engels, met Engelse namen (bouwen met `-define ENGLISH`) |

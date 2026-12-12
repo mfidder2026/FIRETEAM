@@ -24,14 +24,19 @@ OBJ = {'BOOM': (3, 4), 'BOOMPJE': (2, 3), 'PALM': (2, 3), 'STRUIK': (2, 1), 'ROT
        'BOOT': (3, 1), 'HANGAAR': (4, 3), 'WINDZAK': (1, 1), 'DRAAD': (1, 1), 'BUNKER': (3, 2), 'KRATERG': (2, 2),
        'DOODBOOM': (2, 3), 'HELMKRUIS': (1, 1), 'JAKNIKKER': (3, 2), 'FAKKEL': (1, 2), 'DUIN': (1, 1), 'DUIN2': (1, 1),
        'JEEP': (2, 1), 'RADAR': (3, 3), 'ANTENNE': (1, 3), 'BARAK': (4, 3), 'HOOP': (2, 1), 'PUIN': (2, 1),
-       'PUIN1': (1, 1), 'AUTO': (3, 2), 'NEST': (2, 2)}
-DOELWIT = ('VLIEGTUIG', 'TANK', 'RADAR', 'NEST')    # tekens met FLAG_TARGET (gfx.py)
+       'PUIN1': (1, 1), 'AUTO': (3, 2), 'NEST': (2, 2), 'HELI': (4, 3), 'MUNITIE': (2, 2), 'WAGON': (4, 2),
+       'LOC': (4, 2), 'TRAP': (2, 2), 'LAMP': (1, 1)}
+DOELWIT = ('VLIEGTUIG', 'TANK', 'RADAR', 'NEST', 'MUNITIE')    # tekens met FLAG_TARGET (gfx.py)
 # soorten opdracht (het spel: doel.asm)
 DOEL = {'VERNIETIG_ALLES': 0, 'BEVRIJD': 1, 'VLAG': 2, 'VERNIETIG': 3, 'HOUD': 4, 'VEROVER': 5}
 PAL_GROEN = (5, 13, 9, 7)          # $d021, $d022, $d023, kleur van de kogels van het team
 PAL_WOESTIJN = (7, 1, 9, 0)        # zand, licht (zon), donker (schaduw, sporen); zwarte kogels (geel valt weg)
 PAL_SNEEUW = (15, 1, 11, 0)        # sneeuw (lichtgrijs), wit in de zon, donkergrijs (schaduw, sporen)
 PAL_STAD = (12, 15, 11, 7)         # grijs puin, lichtgrijs stof, donkergrijs (schaduw, asfalt); gele kogels
+PAL_EILAND = (7, 13, 9, 0)         # zandstrand, lichtgroen (palmen in de zon), donkerbruin; zwarte kogels
+PAL_MODDER = (9, 8, 11, 7)         # modder, oranjebruin, donkergrijs (schaduw, het pad)
+PAL_BUNKER = (12, 15, 11, 7)       # beton grijs, lichtgrijs, donkergrijs (de gangen)
+PAL_SPOOR = (12, 15, 9, 7)         # grind, lichtgrijs, donkerbruin (bielzen)
 # per missie ook: 'cram' (vierde kleur, 0-7: water, vuur, bakstenen; standaard blauw) en 'kleding' (uniform team,
 # uniform vijand, $d026: schaduw/laarzen/geweer van alle soldaten)
 KLEDING = (8, 12, 0)
@@ -621,7 +626,7 @@ def m_sneeuw():
     for (x, y) in tanks:
         m.put('TANK', x, y, True)
     m.put('ANTENNE', 32, 2, True)
-    m.put('BARAK', 22, 10, True); m.put('BARAK', 40, 10, True)
+    m.put('BARAK', 25, 9, True); m.put('BARAK', 37, 9, True)   # tussen de doelen: vrij schootsveld van onderen
     m.sandbags(26, 12, 3); m.sandbags(37, 12, 3)
     m.put('VATEN', 27, 6, True); m.put('VATEN', 38, 6, True)
     m.put('TOREN', 47, 15, True); m.put('TOREN', 17, 15, True)
@@ -783,19 +788,278 @@ def preview(grid, path, pal_m=None, bank=0):
     open(path, 'wb').write(png)
 
 
+HOOG_E = 0xfffa - 0xe000            # tot de vectoren ($fffa-$ffff zet het spel zelf)
+HOOG_D = 0x1000
+
+
+def wreck_munitie(x, y):
+    return [(x + i, y + j, f'KRATERG_{i}_{j}') for j in range(2) for i in range(2)]
+
+
+def trench(m, x0, x1, y):
+    for x in range(x0, x1 + 1):
+        if m.inside(x, y) and m.kind[y][x] in 'gtp':
+            m.kind[y][x] = 'o'
+            m.tile[y][x] = 'GRAAF_L' if x == x0 else ('GRAAF_R' if x == x1 else 'GRAAF')
+
+
+def wire(m, x0, x1, y, gap=6):
+    for x in range(x0, x1 + 1):
+        if m.inside(x, y) and m.kind[y][x] in 'gt' and m.tile[y][x] is None and x % gap < gap - 3:   # stukken draad met gaten van 3
+            m.kind[y][x], m.tile[y][x] = 'o', 'DRAAD'
+
+
+def rails(m, y, x0, x1):
+    for x in range(x0, x1 + 1):
+        m.kind[y][x], m.tile[y][x] = 'p', 'SPOOR'
+    m.keepout(x0, y - 1, x1, y + 1)
+
+
+def m_wervelwind():
+    m = Map(11)
+    m.keepout(26, 38, 44, 47)
+    m.path([(2, 22), (61, 22)], 5)                       # de landingsbaan
+    m.runway(22, 2, 63)
+    m.path([(35, 47), (35, 27)], 2)
+    m.path([(31, 21), (31, 10)], 2)
+    m.put('HANGAAR', 14, 12, True); m.put('HANGAAR', 44, 12, True)
+    m.put('WINDZAK', 58, 19, True)
+    m.put('KOOI', 30, 6, True)                           # de piloten
+    m.sandbags(25, 4, 3); m.sandbags(36, 4, 3); m.sandbags(25, 11, 3); m.sandbags(36, 11, 3)
+    m.put('HUT', 6, 3, True); m.put('HUT', 52, 3, True)
+    for (kx, ky) in ((21, 8), (22, 8), (41, 8), (19, 16), (48, 17)):
+        m.put('KRAT', kx, ky, True)
+    m.keepout(4, 2, 60, 20)
+    m.put('HELI', 48, 40, True)                          # de helikopter: daar moeten we heen
+    m.keepout(45, 37, 53, 44)
+    m.tallgrass(10, 34, 6); m.tallgrass(22, 42, 4)
+    jungle(m, bomen=8, palmen=8)
+    return m, dict(naam='OPERATIE WERVELWIND', start=(38, 44), vijanden=14, vuur=65, doel='BEVRIJD', A=(31, 9),
+                   B=(46, 41), alle=True, cram=7,
+                   patchA=[(30 + i, 7, f'KOOIOPEN_{i}_0') for i in range(3)],
+                   spawns=[(10, 8), (54, 8), (20, 4), (44, 4), (6, 28), (58, 28), (14, 36), (56, 34)],
+                   brief=['TWEE PILOTEN ZITTEN IN EEN KOOI OP', 'HET VLIEGVELD. SCHAKEL ALLE VIJANDEN',
+                          'UIT EN BRENG ZE NAAR DE HELIKOPTER.'],
+                   msg=('PILOTEN VRIJ! NAAR DE HELIKOPTER!', 'PILOTS FREED! TO THE HELICOPTER!'),
+                   won=('DE HELIKOPTER IS VAN ONS. WEG!', 'THE HELICOPTER IS OURS. LIFT OFF!'),
+                   en=('OPERATION WHIRLWIND', ['TWO PILOTS SIT CAGED AT THE AIRBASE.',
+                                               'TAKE OUT ALL ENEMIES AND GET THE',
+                                               'PILOTS TO THE HELICOPTER.']))
+
+
+def m_groenehel():
+    m = Map(12)
+    m.keepout(26, 38, 44, 47)
+    m.river(30, 2.0, 6, 3)
+    m.bridge(30, 26, 34)                                 # drie bruggen: midden, west en oost
+    m.bridge(10, 26, 34)
+    m.bridge(52, 26, 34)
+    m.path([(34, 47), (31, 35)], 2)
+    m.path([(31, 25), (20, 18), (12, 8)], 2)
+    m.path([(31, 25), (48, 18), (54, 8)], 2)
+    m.path([(20, 18), (32, 12), (48, 18)], 2)
+    m.path([(11, 25), (11, 10)], 2)
+    m.path([(53, 25), (53, 10)], 2)
+    depots = [(10, 4), (52, 4), (30, 8)]
+    for (x, y) in depots:
+        m.put('MUNITIE', x, y, True)
+        m.clearing(x + 1, y + 5, 3)                      # open plek ervoor: vrij schootsveld
+        m.keepout(x - 2, y - 2, x + 4, y + 9)
+    for (hx, hy) in ((15, 12), (42, 12)):
+        m.put('HUT', hx, hy, True)
+    m.put('TOREN', 25, 14, True); m.put('TOREN', 39, 4, True)
+    m.put('TENT', 5, 14, True); m.put('TENT', 55, 14, True)
+    m.sandbags(28, 15, 3); m.sandbags(36, 15, 3)
+    m.boat(4, 30)
+    m.reeds(0.25)
+    m.tallgrass(10, 40, 6); m.tallgrass(56, 40, 6); m.tallgrass(22, 22, 4); m.tallgrass(48, 24, 4)
+    jungle(m, bomen=20, palmen=14, dennen=0, struiken=30)
+    tg = [(x, y, 2, 2, 5, wreck_munitie(x, y)) for (x, y) in depots]
+    return m, dict(naam='GROENE HEL', start=(38, 44), vijanden=16, vuur=60, doel='VERNIETIG', doelen=tg, alle=True,
+                   spawns=[(8, 18), (56, 18), (20, 6), (44, 6), (6, 38), (58, 38), (26, 22), (40, 22)],
+                   brief=['DIEP IN HET OERWOUD LIGGEN DRIE', 'MUNITIEDEPOTS. BLAAS ZE OP EN',
+                          'SCHAKEL ALLE VIJANDEN UIT.'],
+                   msg=('DEPOTS WEG! NU DE REST!', 'DEPOTS GONE! NOW THE REST!'),
+                   won=('HET OERWOUD IS SCHOON.', 'THE JUNGLE IS CLEAR.'),
+                   en=('GREEN HELL', ['DEEP IN THE JUNGLE LIE THREE',
+                                      'AMMUNITION DEPOTS. BLOW THEM UP',
+                                      'AND TAKE OUT ALL ENEMIES.']))
+
+
+def m_eiland():
+    m = Map(13)
+    rnd = random.Random(13)
+    wob = [rnd.uniform(-0.08, 0.08) for _ in range(8)]
+    for y in range(H):                                   # de zee om het eiland
+        for x in range(W):
+            a = math.atan2(y - 23, x - 32)
+            r = 1 + sum(w * math.sin((k + 2) * a + k) for k, w in enumerate(wob))
+            if ((x - 32) / 29) ** 2 + ((y - 23) / 21.5) ** 2 > r * r:
+                m.kind[y][x] = 'w'
+    m.keepout(26, 36, 44, 47)
+    m.flag(32, 7, 'V')                                   # hun vlag in het fort
+    m.wall([(24, 4), (40, 4), (40, 13), (35, 13)])
+    m.wall([(24, 4), (24, 13), (29, 13)])
+    m.keepout(22, 2, 42, 15)
+    m.put('TOREN', 25, 5, True); m.put('TOREN', 38, 5, True)
+    m.sandbags(26, 16, 3); m.sandbags(36, 16, 3)
+    m.path([(32, 45), (32, 14)], 2)
+    m.path([(32, 30), (14, 24), (10, 16)], 2)
+    m.path([(32, 30), (50, 24), (54, 16)], 2)
+    m.put('HUT', 8, 12, True); m.put('HUT', 51, 12, True)
+    for (kx, ky) in ((29, 9), (35, 9), (13, 20), (50, 20)):
+        m.put('KRAT', kx, ky, True)
+    m.put('VUUR', 31, 11, True)
+    for x0 in (20, 40):                                  # onze landingsboten
+        m.boat(x0, 46)
+    m.reeds(0.10)
+    m.scatter('PALM', 26, spacing=1)
+    m.scatter('STRUIK', 14)
+    m.scatter('ROTS', 6, spacing=2)
+    m.tallgrass(14, 32, 5); m.tallgrass(50, 32, 5)
+    return m, dict(naam='HET EILAND', start=(36, 41), vijanden=14, vuur=65, doel='VLAG', A=(33, 9), B=(31, 41),
+                   alle=True, pal=PAL_EILAND, kleding=(8, 6, 0),
+                   patchA=[(32, 7, 'MAST'), (33, 7, 'GRAS0')],
+                   spawns=[(10, 20), (54, 20), (18, 10), (46, 10), (12, 30), (52, 30), (28, 22), (38, 22)],
+                   brief=['OP HET EILAND STAAT EEN FORT. PAK', 'HUN VLAG, SCHAKEL ALLE VIJANDEN UIT',
+                          'EN BRENG DE VLAG NAAR DE BOTEN.'],
+                   msg=('VLAG BUIT! TERUG NAAR DE BOTEN!', 'FLAG TAKEN! BACK TO THE BOATS!'),
+                   won=('HET EILAND IS VAN ONS.', 'THE ISLAND IS OURS.'),
+                   en=('THE ISLAND', ['THERE IS A FORT ON THE ISLAND.',
+                                      'GRAB THEIR FLAG, TAKE OUT ALL',
+                                      'ENEMIES AND BRING IT TO THE BOATS.']))
+
+
+def m_loopgraven():
+    m = Map(14)
+    m.keepout(26, 38, 44, 47)
+    nests = [(12, 4), (31, 3), (50, 4)]
+    for (x, y) in nests:
+        m.put('NEST', x, y, True)
+        m.keepout(x - 1, y - 1, x + 3, y + 3)
+    for y, gaps in ((8, (14, 15, 31, 32, 48, 49)), (17, (6, 7, 24, 25, 40, 41, 56, 57)),
+                    (26, (12, 13, 31, 32, 50, 51)), (35, (20, 21, 42, 43))):
+        x0 = 2
+        for gx in list(gaps) + [62]:
+            if gx - 1 > x0:
+                trench(m, x0, gx - 1, y)
+            x0 = gx + 1
+    for y in (12, 22, 31):
+        wire(m, 1, 62, y, gap=8)
+    m.path([(32, 47), (31, 36), (32, 27), (31, 18), (32, 9)], 2)
+    m.put('BUNKER', 40, 1, True)
+    m.scatter('KRATERG', 6, spacing=2)
+    m.scatter('DOODBOOM', 7, spacing=2)
+    m.scatter('HELMKRUIS', 5)
+    m.scatter('KRATER', 30)
+    m.scatter('KRATER2', 26)
+    m.scatter('STOMP', 18)
+    m.scatter('PUIN1', 10)
+    tg = [(x, y, 2, 2, 4, wreck_nest(x, y), True) for (x, y) in nests]
+    return m, dict(naam='DE LOOPGRAVEN', start=(36, 44), vijanden=12, vuur=72, doel='VERNIETIG', doelen=tg, alle=True,
+                   pal=PAL_MODDER, cram=7,
+                   spawns=[(6, 10), (58, 10), (18, 14), (46, 14), (8, 28), (56, 28), (24, 20), (40, 20)],
+                   brief=['NIEMANDSLAND. DRIE MITRAILLEURS', 'SCHIETEN UIT HUN NESTEN. SCHAKEL',
+                          'ZE UIT EN DAARNA ALLE VIJANDEN.'],
+                   msg=('NESTEN STIL! NU DE REST!', 'NESTS SILENT! NOW THE REST!'),
+                   won=('DE LOOPGRAVEN ZIJN VAN ONS.', 'THE TRENCHES ARE OURS.'),
+                   en=('THE TRENCHES', ['NO MANS LAND. THREE MACHINE GUNS',
+                                        'FIRE FROM THEIR NESTS. TAKE THEM',
+                                        'OUT, THEN ALL OTHER ENEMIES.']))
+
+
+def m_bunker():
+    m = Map(15)
+    m.keepout(26, 38, 44, 47)
+    m.path([(32, 46), (32, 4)], 3)                       # de hoofdgang
+    m.path([(4, 24), (60, 24)], 3)
+    m.path([(10, 40), (10, 8), (54, 8), (54, 40)], 2)
+    walls = [
+        ([(1, 1), (62, 1)], [(32, 1)]),
+        ([(1, 1), (1, 46)], []), ([(62, 1), (62, 46)], []),
+        ([(1, 46), (26, 46)], []), ([(38, 46), (62, 46)], []),
+        ([(14, 4), (28, 4), (28, 20), (14, 20), (14, 4)], [(28, 8), (21, 20), (14, 12)]),
+        ([(36, 4), (50, 4), (50, 20), (36, 20), (36, 4)], [(36, 8), (43, 20), (50, 12)]),
+        ([(14, 28), (28, 28), (28, 40), (14, 40), (14, 28)], [(21, 28), (28, 34), (14, 34)]),
+        ([(36, 28), (50, 28), (50, 40), (36, 40), (36, 28)], [(43, 28), (36, 34), (50, 34)]),
+        ([(5, 4), (5, 20)], [(5, 8), (5, 12)]), ([(58, 4), (58, 20)], [(58, 8), (58, 12)]),
+        ([(5, 28), (5, 42)], [(5, 34)]), ([(58, 28), (58, 42)], [(58, 34)]),
+    ]
+    for pts, gaps in walls:                              # deuren van 3 tekens breed
+        m.wall(pts, [(gx + dx, gy + dy) for (gx, gy) in gaps for (dx, dy) in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1))])
+    m.put('KOOI', 19, 9, True)                           # de cel met gevangenen
+    m.put('TRAP', 40, 42, True)                          # de trap naar buiten
+    for (lx, ly) in ((15, 5), (27, 5), (37, 5), (49, 5), (15, 29), (27, 29), (37, 29), (49, 29), (3, 3), (60, 3)):
+        m.put('LAMP', lx, ly, True)
+    for (vx, vy) in ((16, 17), (25, 17), (39, 17), (47, 17), (17, 37), (46, 37), (8, 44), (56, 44)):
+        m.put('VATEN', vx, vy, True)
+    for (kx, ky) in ((40, 10), (41, 10), (44, 14), (22, 32), (23, 32), (40, 32)):
+        m.put('KRAT', kx, ky, True)
+    return m, dict(naam='DE BUNKER', start=(37, 44), vijanden=16, vuur=60, doel='BEVRIJD', A=(20, 12), B=(41, 41),
+                   alle=True, pal=PAL_BUNKER, cram=7, kleding=(8, 2, 0),
+                   patchA=[(19 + i, 10, f'KOOIOPEN_{i}_0') for i in range(3)],
+                   spawns=[(8, 6), (56, 6), (44, 12), (8, 30), (56, 30), (20, 34), (44, 34), (32, 14)],
+                   brief=['IN HET BUNKERSTELSEL ZITTEN ONZE', 'MANNEN IN EEN CEL. SCHAKEL ALLE',
+                          'VIJANDEN UIT. BRENG ZE NAAR BUITEN.'],
+                   msg=('CEL OPEN! NAAR DE TRAP!', 'CELL OPEN! TO THE STAIRS!'),
+                   won=('IEDEREEN IS WEER BOVEN.', 'EVERYONE IS BACK ON TOP.'),
+                   en=('THE BUNKER', ['OUR MEN ARE LOCKED IN A CELL IN',
+                                      'THE BUNKER COMPLEX. TAKE OUT ALL',
+                                      'ENEMIES AND GET THEM OUTSIDE.']))
+
+
+def m_spoor():
+    m = Map(16)
+    m.keepout(26, 38, 44, 47)
+    for x in range(4, 60):                               # het perron voor het station
+        m.kind[7][x], m.tile[7][x] = 'p', 'PERRON'
+    m.put('BARAK', 22, 2, True); m.put('BARAK', 36, 2, True)   # het station
+    m.put('TOREN', 6, 2, True); m.put('TOREN', 55, 2, True)
+    tracks = (9, 13, 17, 21, 25, 29)
+    for y in tracks:
+        rails(m, y, 0, 63)
+    wagons = [(4, 12), (13, 12), (40, 8), (49, 8), (20, 16), (52, 16), (8, 20), (30, 24), (44, 24), (16, 28),
+              (56, 28)]
+    for (x, y) in wagons:
+        m.put('WAGON', x, y, True)
+    m.put('LOC', 28, 20, True)                           # de locomotief
+    m.path([(33, 47), (33, 31)], 2)
+    m.path([(33, 8), (33, 4)], 2)
+    for (vx, vy) in ((12, 5), (50, 5), (3, 33), (60, 33)):
+        m.put('VATEN', vx, vy, True)
+    for (kx, ky) in ((18, 6), (45, 6), (26, 33), (40, 33)):
+        m.put('KRAT', kx, ky, True)
+    m.keepout(0, 0, 63, 31)
+    m.scatter('HOOP', 8, 0, 33, 63, 46, spacing=1)
+    m.scatter('STRUIK', 10, 0, 33, 63, 46)
+    m.scatter('STEEN', 20)
+    return m, dict(naam='HET RANGEERTERREIN', start=(36, 44), vijanden=16, vuur=60, doel='VEROVER', A=(30, 23),
+                   pal=PAL_SPOOR, cram=2, kleding=(8, 6, 0),
+                   spawns=[(4, 4), (58, 4), (10, 15), (54, 15), (24, 11), (40, 19), (6, 31), (58, 31)],
+                   brief=['DE VIJAND HEEFT HET STATION EN HET', 'RANGEERTERREIN. SCHAKEL ALLE',
+                          'VIJANDEN UIT EN NEEM DE LOC IN.'],
+                   msg=('ALLES STIL! NAAR DE LOCOMOTIEF!', 'ALL QUIET! TAKE THE ENGINE!'),
+                   won=('DE TREIN IS VAN ONS. INSTAPPEN!', 'THE TRAIN IS OURS. ALL ABOARD!'),
+                   en=('THE RAIL YARD', ['THE ENEMY HOLDS THE STATION AND',
+                                         'THE RAIL YARD. TAKE OUT ALL',
+                                         'ENEMIES AND SEIZE THE ENGINE.']))
+
+
 def main():
     global codes
-    MISSIONS = [m_oefen, m_rivier, m_kamp, m_gijzelaars, m_vlag, m_vliegveld, m_heuvel, m_olie, m_sneeuw, m_stad]
+    MISSIONS = [m_oefen, m_rivier, m_kamp, m_gijzelaars, m_vlag, m_vliegveld, m_heuvel, m_olie, m_sneeuw, m_stad,
+                m_wervelwind, m_groenehel, m_eiland, m_loopgraven, m_bunker, m_spoor]
     assert len(MISSIONS) == TILES['missions'], 'gfx.py BANKS: een bank per missie'
     ok_chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,:!?\'-'
     out = ['// gemaakt door tools/maps.py — niet met de hand wijzigen']
     keys = ('mapLo', 'mapHi', 'nameLo', 'nameHi', 'briefLo', 'briefHi', 'startX', 'startY', 'enemyTotal', 'enemyFire',
             'spawnCount', 'spawnBase', 'objType', 'objAX', 'objAY', 'objBX', 'objBY', 'objHold', 'patchALo', 'patchAHi',
             'patchBLo', 'patchBHi', 'msgLo', 'msgHi', 'wonLo', 'wonHi', 'palBg', 'palMc1', 'palMc2', 'palBullet',
-            'palCram', 'palSquad', 'palEnemy', 'palSprK', 'tgtCount', 'tgtBase')
+            'palCram', 'palSquad', 'palEnemy', 'palSprK', 'tgtCount', 'tgtBase', 'objAll')
     tabs = {k: [] for k in keys}
     tg = {k: [] for k in ('tgtX0', 'tgtX1', 'tgtY0', 'tgtY1', 'tgtHpInit', 'tgtPatchLo', 'tgtPatchHi', 'tgtSnipe')}
     spawnX, spawnY, body, total = [], [], [], 0
+    mapblocks = []
 
     def patch(label, cells):
         """(x, y, tegel) -> $ff-afgesloten lijst van (hoog, laag, teken) met het adres in de kaart"""
@@ -847,6 +1111,7 @@ def main():
         tabs['objAX'].append(str(unit(A[0]))); tabs['objAY'].append(str(unit(A[1])))
         tabs['objBX'].append(str(unit(B[0]))); tabs['objBY'].append(str(unit(B[1])))
         tabs['objHold'].append(str(info.get('houd', 0)))
+        tabs['objAll'].append('1' if info.get('alle') else '0')       # ook alle vijanden uitschakelen
         for k in ('A', 'B'):
             if 'patch' + k in info:
                 patch(f'patch{k}{i}', info['patch' + k])
@@ -897,9 +1162,10 @@ def main():
                 body.append(f'msg{i}: .byte 1, {(40 - len(mtxt)) // 2}, 7\n        .text "{mtxt}"\n        .byte 0')
             body.append(f'won{i}: .text "{wtxt}"\n        .byte 0')
             body.append('#else' if lang == 0 else '#endif')
-        body.append(f'map{i}:     // {len(packed)} bytes ingepakt (3072 uitgepakt)')
+        blk = [f'map{i}:     // {len(packed)} bytes ingepakt (3072 uitgepakt)']
         for k in range(0, len(packed), 24):
-            body.append('        .byte ' + ', '.join(str(v) for v in packed[k:k + 24]))
+            blk.append('        .byte ' + ', '.join(str(v) for v in packed[k:k + 24]))
+        mapblocks.append((len(packed), blk))
     for k, v in list(tabs.items()) + list(tg.items()):
         out.append(f'{k}: .byte ' + (', '.join(v) if v else '0'))
     out.append('noPatch: .byte 255')
@@ -907,7 +1173,23 @@ def main():
     out.append('spawnX: .byte ' + ', '.join(spawnX))
     out.append('spawnY: .byte ' + ', '.join(spawnY))
     out += body
+    # de ingepakte kaarten: eerst naar het RAM onder de KERNAL ($e000-$f7ff, bestand DATA), dan onder de I/O
+    # ($d000-$dfff, in het spel op $c000 en bij de start verplaatst), de rest in het gewone datablok
+    room = {'hoog': HOOG_E, 'hoogd': HOOG_D}
+    parts = {'hoog': [], 'hoogd': []}
+    for size, blk in sorted(mapblocks, key=lambda b: -b[0]):     # grootste eerst: minder verspilling
+        for k in ('hoog', 'hoogd'):
+            if size <= room[k]:
+                room[k] -= size
+                parts[k] += blk
+                break
+        else:
+            out.extend(blk)
     open(os.path.join(ROOT, 'game', 'maps.asm'), 'w').write('\n'.join(out) + '\n')
+    for k in parts:
+        open(os.path.join(ROOT, 'game', f'maps_{k}.asm'), 'w').write(
+            '// gemaakt door tools/maps.py: ingepakte kaarten buiten het gewone datablok\n' + '\n'.join(parts[k]) + '\n')
+    print(f'kaarten: vrij onder de KERNAL {room["hoog"]}, onder de I/O {room["hoogd"]} bytes')
     open(os.path.join(ROOT, 'game', 'mapconst.inc'), 'w').write(
         f'// gemaakt door tools/maps.py\n.const MISSION_COUNT = {len(MISSIONS)}\n.const MAP_W = {W}\n.const MAP_H = {H}\n'
         + ''.join(f'.const OBJ_{k} = {v}\n' for k, v in DOEL.items())

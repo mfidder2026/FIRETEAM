@@ -25,6 +25,10 @@ from the [latest release](https://github.com/mfidder2026/FIRETEAM/releases/lates
 | Mission 7: Hamburger Hill, hold the hilltop | Mission 8: Operation Desert Storm | Mission 9: Operation Polar Bear, by the frozen lake |
 | <img src="plaatjes/en_briefing10.png" width="300" alt="Briefing for mission 10"> | <img src="plaatjes/en_missie10.png" width="300" alt="Mission 10: the ruins, a hand grenade explodes"> |  |
 | Briefing for mission 10 | Mission 10: the ruins, a hand grenade explodes |  |
+| <img src="plaatjes/en_missie11.png" width="300" alt="Mission 11: Operation Whirlwind, the airfield with the caged pilots"> | <img src="plaatjes/en_missie12.png" width="300" alt="Mission 12: Green Hell, a depot blows up across the river"> | <img src="plaatjes/en_missie13.png" width="300" alt="Mission 13: the island, the enemy fort"> |
+| Mission 11: Operation Whirlwind, the airfield with the caged pilots | Mission 12: Green Hell, a depot blows up across the river | Mission 13: the island, the enemy fort |
+| <img src="plaatjes/en_missie14.png" width="300" alt="Mission 14: the trenches"> | <img src="plaatjes/en_missie15.png" width="300" alt="Mission 15: the bunker"> | <img src="plaatjes/en_missie16.png" width="300" alt="Mission 16: the rail yard"> |
+| Mission 14: the trenches | Mission 15: the bunker | Mission 16: the rail yard |
 
 ## Playing
 
@@ -47,7 +51,7 @@ RUN
      icon in the status bar); it does not hurt your own team.
 5. **Debriefing**: fallen soldiers are replaced from a pool of 30 recruits. No recruits left: game over.
 
-Ten missions, each with its own objective:
+Sixteen missions, each with its own objective:
 
 | # | Mission | Objective |
 |---|---|---|
@@ -61,6 +65,14 @@ Ten missions, each with its own objective:
 | 8 | Operation Desert Storm | in the desert: take out the guards, then capture the oil well |
 | 9 | Operation Polar Bear | in the snow, in white-grey camouflage: blow up both radar dishes and the fuel tanks |
 | 10 | The ruins | in a bombed-out city: take out the snipers in their nests; they shoot from afar and accurately, walls give cover |
+| 11 | Operation Whirlwind | at an airfield: free two pilots from a cage and bring them to the helicopter |
+| 12 | Green Hell | deep in the jungle, across the river: blow up three ammunition depots |
+| 13 | The Island | a tropical island with a fort: grab the enemy flag and bring it back to the landing boats |
+| 14 | The Trenches | no man's land with trenches and barbed wire: silence three machine-gun nests that fire like snipers |
+| 15 | The Bunker | an underground bunker complex: free the prisoners from their cell and take them up the stairs |
+| 16 | The Rail Yard | a station with a marshalling yard full of wagons: clear it and seize the locomotive |
+
+From mission 11 on, every objective also requires all enemies to be taken out.
 
 The status bar shows what is left: enemies, targets or seconds. Soldiers earn a star for every three kills and rise from
 private to corporal, sergeant and lieutenant.

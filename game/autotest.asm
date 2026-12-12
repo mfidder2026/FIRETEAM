@@ -2,6 +2,10 @@
 // Is er een vijand in beeld: vizier erheen en vuur vasthouden. Een doelwit dichtbij: vizier erop en vuren.
 // Anders: om de 128 beelden een stuk lopen, naar de opdracht (A, B, een doelwit) of naar het volgende punt waar
 // vijanden vandaan komen.
+// een doelwit beschieten als de leider er in x en y binnen 7 tekens van staat (verder weg: eerst erheen,
+// naar een plek eronder; door het oerwoud heen schieten raakt alleen bomen)
+.const AUTO_NEAR = 28
+
 autoJoy:
         lda #0
         sta joy
@@ -191,7 +195,11 @@ steerTo:
 autoGoal:
         lda #0
         sta autoMode
-        ldx mission
+        jsr allDown                 // missie 11-16: eerst alle vijanden, dan de opdracht
+        bcs !+
+        clc
+        rts
+!:      ldx mission
         lda objType, x
         cmp #OBJ_BEVRIJD
         beq !ab+
@@ -282,7 +290,14 @@ autoGoal:
         bne !t-
         clc
         rts
-!f:     lda tgtX0, y                // midden van het doelwit
+!f:     stx autoTi                  // welk doelwit (voor tgtHp)
+        lda #44                     // missie 1-10: binnen 11 tekens, vanaf missie 11 binnen 7
+        ldx mission
+        cpx #10
+        bcc !+
+        lda #AUTO_NEAR
+!:      sta autoLim
+        lda tgtX0, y                // midden van het doelwit
         clc
         adc tgtX1, y
         ror
@@ -292,13 +307,17 @@ autoGoal:
         adc tgtY1, y
         ror
         sta autoB
-        lda leadX
+        lda autoForce               // lang niets geraakt: eerst naar de plek eronder
+        beq !+
+        dec autoForce
+        jmp !far+
+!:      lda leadX
         sec
         sbc autoA
         bcs !+
         eor #$ff
         adc #1
-!:      cmp #44
+!:      cmp autoLim
         bcs !far+
         lda leadY
         sec
@@ -306,24 +325,80 @@ autoGoal:
         bcs !+
         eor #$ff
         adc #1
-!:      cmp #44
+!:      cmp autoLim
         bcs !far+
-        inc autoMode
+        ldx autoTi                  // raakt het vuur? ~5 s geen treffer: 4 s naar de plek eronder lopen
+        lda tgtHp, x
+        cmp autoHpL
+        beq !same+
+        sta autoHpL
+        lda #0
+        sta autoNoHit
+        beq !ok+
+!same:  lda tgtSnipe, y             // sluipschutters: pas als er nog 1-2 nesten over zijn (eronder lopen is gevaarlijk)
+        beq !+
+        lda tgtLeft
+        cmp #3
+        bcs !ok+
+!:      inc autoNoHit
+        bne !ok+
+        lda #200
+        sta autoForce
+!ok:    inc autoMode
         sec
         rts
-!far:   lda autoB                   // erheen: naar een plek eronder (vrij schootsveld)
+!far:   ldx mission                 // erheen: eerst door een doorgang (hek), dan naar een plek eronder
+        jsr autoVia
+        bcc !+
+        rts
+!:      lda autoB
         clc
         adc #20
         sta autoB
         sec
         rts
 
+// x = missie. Staat de leider ten zuiden van de doorgang (autoViaX/S): C=1 en autoA/B = eerst opzij ervoor, dan
+// erdoor naar het noorden. Anders C=0.
+autoVia:
+        lda autoViaX, x
+        beq !no+
+        lda autoViaS, x
+        sec
+        sbc #10
+        cmp leadY
+        bcs !no+                    // al voorbij de doorgang
+        lda autoViaX, x
+        sta autoA
+        sec
+        sbc leadX
+        bcs !+
+        eor #$ff
+        adc #1
+!:      cmp #6
+        bcs !side+
+        lda autoViaS, x
+        sec
+        sbc #24
+        sta autoB
+        sec
+        rts
+!side:  lda leadY
+        sta autoB
+        sec
+        rts
+!no:    clc
+        rts
+
 // Per missie een doorgang voor de heen- en terugweg (BEVRIJD/VLAG): x van het midden en een y net ten zuiden ervan
 // (eenheden, 4 per teken). 0 = recht naar B. Zie tools/maps.py:
 //   missie 4: het hek om het kamp, opening x 30..33 op rij 19 -> x 32*4, y (19+2)*4
 //   missie 5: m.bridge(46, 22, 31) -> x 47*4+2, y (31+3)*4
-autoViaX: .byte 0, 0, 0, 128, 190, 0, 0, 0, 0, 0
-autoViaS: .byte 0, 0, 0, 84, 136, 0, 0, 0, 0, 0
+//   missie 9: de poort in het hek om de radarpost, x 31..34 op rij 14 -> x 32*4+2, y (14+2)*4 (doelwitten)
+//   missie 13: de poort van het fort, x 29..35 op rij 13 -> x 32*4, y (13+2)*4
+//   missie 15: de cel, opening op (21, 20) -> x 21*4+2, y (20+2)*4
+autoViaX: .byte 0, 0, 0, 128, 190, 0, 0, 0, 130, 0, 0, 0, 128, 0, 86, 0
+autoViaS: .byte 0, 0, 0, 84, 136, 0, 0, 0, 64, 0, 0, 0, 60, 0, 88, 0
 .errorif autoViaS - autoViaX != MISSION_COUNT, "autoViaX: een getal per missie"
 
 autoT:  .byte 0
@@ -340,6 +415,11 @@ autoN:  .byte 0
 autoWp: .byte 0
 autoA:  .byte 0
 autoB:  .byte 0
+autoLim: .byte 0
+autoTi: .byte 0
+autoHpL: .byte 0
+autoNoHit: .byte 0
+autoForce: .byte 0
 
 // BRK-val: zet het adres van de BRK (PC-2) en de stapelwijzer linksboven op het scherm, en stop
 brkTrap:

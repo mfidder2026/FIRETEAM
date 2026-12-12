@@ -481,14 +481,16 @@ briefingScreen:
         sta t0
         lda #8
         sta t1
-        lda mission             // missienummer, groot: 1-9 of 10 (twee cijfers)
+        lda mission             // missienummer, groot: 1-9 of 10-16 (twee cijfers)
         cmp #9
         bcc !+
         lda #49                 // '1'
         ldx #1
         ldy #BRIEF_DIGIT_COL
         jsr printBigChar
-        lda #48                 // '0'
+        lda mission             // tweede cijfer: missie 10-16 is mission 9-15
+        clc
+        adc #48 - 9             // '0' + (mission - 9)
         ldy #BRIEF_DIGIT_COL + 1
         bne !pr+
 !:      clc
