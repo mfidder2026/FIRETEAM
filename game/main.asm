@@ -18,7 +18,7 @@
 .const SPR_BASE = [SPRITES & $3fff] / 64
 .const COL_SPR_MENU = 11                    // tweede spritekleur op de zwarte menu's (in het veld: zwart)
 .const LINE_TOP = 66                        // laatste lijn van de statusbalk (rij 0-1): daarna het veld
-.const LINE_BAND = 72                       // zwarte strook boven het veld: op regel 74 gaat het veld aan
+.const LINE_BAND = 70                       // zwarte strook boven het veld: aan het eind van regel 73 gaat het veld aan
 .const LINE_BOT = 252                      // in de onderrand: statusbalk klaarzetten, sprites, muziek
 .function toD018(s, c) { .return (((s & $3fff) / $400) << 4) | (((c & $3fff) / $800) << 1) }
 
@@ -199,12 +199,26 @@ irqTop:
         asl $d019
         jmp $ea81
 
-irqBand:                            // regel 72: wachten tot regel 74, dan het veld aan (ECM uit) in de linkerrand
+// Regel 70: wachten op regel 73 en dan het veld aan (ECM uit) in de rechterrand van regel 73. Daar valt het niet
+// op als de wachtlus 0-6 cycli later klaar is (venster: regel 73 cyclus 57 tot regel 74 cyclus 6). In de linkerrand
+// van regel 74 was het venster te krap: bij een slechte lijn op 74 (yscroll 2) begon het veld dan om het andere
+// beeld een lijn later en trilde de bovenrand. Op regel 73 zelf (yscroll 1) staat de CPU 40 cycli stil: dan korter
+// wachten. Geen sprite-DMA op 73-74: sprites beginnen pas op regel 74 (SPR_MINY).
+irqBand:
         ldx d011Field
-        lda #LINE_BAND + 2
+        ldy #10                     // 10 x 5 cycli
+        txa
+        and #7
+        cmp #1
+        bne !+
+        ldy #2                      // slechte lijn op 73: de VIC neemt er 40 cycli
+!:      lda #LINE_BAND + 3
 !:      cmp $d012
         bne !-
-        stx $d011                   // regel 74, cyclus 7-16 (ook met een slechte lijn of sprite-DMA op 73-74)
+!:      dey
+        bne !-
+        nop
+        stx $d011                   // regel 73, cyclus 59-65 (rechterrand; 63+ is al regel 74, cyclus 0-2)
         lda #<irqBot
         sta $0314
         lda #>irqBot

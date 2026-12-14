@@ -16,7 +16,7 @@
 .const TAP      = 10            // vuur korter dan dit (beelden) = lopen; langer = schieten
 .const CAM_MAXX = 208
 .const CAM_MAXY = 207
-.const SPR_MINY = 69            // sprites die hoger beginnen: niet tonen (statusbalk; en geen sprite-DMA op regel 66-67)
+.const SPR_MINY = 74            // sprites die hoger beginnen: niet tonen (statusbalk; geen sprite-DMA op regel 66-67 en 73-74)
 .const SPR_MAXY = 250
 .const SOL_DX   = 19            // sprite-x = 2*x - camX + SOL_DX: voeten midden onder in de sprite (pixel 12, rij 18)
 .const SOL_DY   = 56
