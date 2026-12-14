@@ -34,6 +34,7 @@ rankText:
 
 wonText:
         TXTB(1, 2, 13, 5, "MISSIE GESLAAGD!")         // rij 5: de regel van de missie (maps.py, showWonLine)
+        TXT(7, 2, 13, "VERSTERKING: TWEE NIEUWE REKRUTEN.")
         TXT(23, 14, 1, "DRUK OP VUUR")
         .byte $ff
 

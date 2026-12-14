@@ -29,6 +29,22 @@ objSetup:
         lda palBullet, x
         ora #8
         sta bulletCol
+        lda #8 | 2                  // vijand: rode kogels
+        ldy #3
+        cpx #MISSIE_LASER
+        bne !+
+        lda #8 | 5                  // Mars: groene lasers, die van het team sneller
+        iny
+!:      sta bulletColE
+        sty bulletSpd
+        tya
+        and #4
+        asl
+        asl
+        asl
+        asl
+        asl                         // $80 als lasers
+        sta laserOn
         lda tgtCount, x
         sta tgtLeft
         beq !done+
@@ -489,6 +505,9 @@ tgtN:       .byte 0
 tgtSaveX:   .byte 0
 tgtHp:      .fill MAX_TGT + 1, 0
 bulletCol:  .byte 8 | 7
+bulletColE: .byte 8 | 2
+bulletSpd:  .byte 3
+laserOn:    .byte 0
 enTop:      .byte MAX_EN - 1
 hostOn:     .byte 0
 hostRank:   .byte 0

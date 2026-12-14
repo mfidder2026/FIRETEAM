@@ -23,8 +23,8 @@ from the [latest release](https://github.com/mfidder2026/FIRETEAM/releases/lates
 | Mission 4: the hostages, the freed pilots follow the team | Mission 5: capture the flag | Mission 6: the airfield |
 | <img src="plaatjes/en_missie7.png" width="300" alt="Mission 7: Hamburger Hill, hold the hilltop"> | <img src="plaatjes/en_missie8.png" width="300" alt="Mission 8: Operation Desert Storm"> | <img src="plaatjes/en_missie9.png" width="300" alt="Mission 9: Operation Polar Bear, by the frozen lake"> |
 | Mission 7: Hamburger Hill, hold the hilltop | Mission 8: Operation Desert Storm | Mission 9: Operation Polar Bear, by the frozen lake |
-| <img src="plaatjes/en_briefing10.png" width="300" alt="Briefing for mission 10"> | <img src="plaatjes/en_missie10.png" width="300" alt="Mission 10: the ruins, a hand grenade explodes"> |  |
-| Briefing for mission 10 | Mission 10: the ruins, a hand grenade explodes |  |
+| <img src="plaatjes/en_briefing10.png" width="300" alt="Briefing for mission 10"> | <img src="plaatjes/en_missie10.png" width="300" alt="Mission 10: the ruins, a hand grenade explodes"> | <img src="plaatjes/en_missie17.png" width="300" alt="Mission 17: the red planet, space suits and lasers on Mars"> |
+| Briefing for mission 10 | Mission 10: the ruins, a hand grenade explodes | Mission 17: the red planet, space suits and lasers on Mars |
 | <img src="plaatjes/en_missie11.png" width="300" alt="Mission 11: Operation Whirlwind, the airfield with the caged pilots"> | <img src="plaatjes/en_missie12.png" width="300" alt="Mission 12: Green Hell, a depot blows up across the river"> | <img src="plaatjes/en_missie13.png" width="300" alt="Mission 13: the island, the enemy fort"> |
 | Mission 11: Operation Whirlwind, the airfield with the caged pilots | Mission 12: Green Hell, a depot blows up across the river | Mission 13: the island, the enemy fort |
 | <img src="plaatjes/en_missie14.png" width="300" alt="Mission 14: the trenches"> | <img src="plaatjes/en_missie15.png" width="300" alt="Mission 15: the bunker"> | <img src="plaatjes/en_missie16.png" width="300" alt="Mission 16: the rail yard"> |
@@ -49,9 +49,9 @@ RUN
    - **SPACE**: the leader lobs a hand grenade at the crosshair, over walls. It explodes where it lands: nearby enemies
      go down and targets (a sniper nest, a tank, a radar dish) take heavy damage. Six grenades per mission (the green
      icon in the status bar); it does not hurt your own team.
-5. **Debriefing**: fallen soldiers are replaced from a pool of 30 recruits. No recruits left: game over.
+5. **Debriefing**: fallen soldiers are replaced from a pool of 30 recruits. Every completed mission brings two new recruits as reinforcements. No recruits left: game over.
 
-Sixteen missions, each with its own objective:
+Seventeen missions, each with its own objective:
 
 | # | Mission | Objective |
 |---|---|---|
@@ -71,6 +71,7 @@ Sixteen missions, each with its own objective:
 | 14 | The Trenches | no man's land with trenches and barbed wire: silence three machine-gun nests that fire like snipers |
 | 15 | The Bunker | an underground bunker complex: free the prisoners from their cell and take them up the stairs |
 | 16 | The Rail Yard | a station with a marshalling yard full of wagons: clear it and seize the locomotive |
+| 17 | The Red Planet | on Mars, in space suits with lasers: blow up the three transmitter dishes the enemy uses to call for backup |
 
 From mission 11 on, every objective also requires all enemies to be taken out.
 

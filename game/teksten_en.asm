@@ -34,6 +34,7 @@ rankText:
 
 wonText:
         TXTB(1, 2, 13, 5, "MISSION COMPLETE!")        // row 5: the line of the mission (maps.py, showWonLine)
+        TXT(7, 2, 13, "REINFORCEMENTS: TWO NEW RECRUITS.")
         TXT(23, 15, 1, "PRESS FIRE")
         .byte $ff
 

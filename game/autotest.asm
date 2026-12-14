@@ -397,8 +397,8 @@ autoVia:
 //   missie 9: de poort in het hek om de radarpost, x 31..34 op rij 14 -> x 32*4+2, y (14+2)*4 (doelwitten)
 //   missie 13: de poort van het fort, x 29..35 op rij 13 -> x 32*4, y (13+2)*4
 //   missie 15: de cel, opening op (21, 20) -> x 21*4+2, y (20+2)*4
-autoViaX: .byte 0, 0, 0, 128, 190, 0, 0, 0, 130, 0, 0, 0, 128, 0, 86, 0
-autoViaS: .byte 0, 0, 0, 84, 136, 0, 0, 0, 64, 0, 0, 0, 60, 0, 88, 0
+autoViaX: .byte 0, 0, 0, 128, 190, 0, 0, 0, 130, 0, 0, 0, 128, 0, 86, 0, 0
+autoViaS: .byte 0, 0, 0, 84, 136, 0, 0, 0, 64, 0, 0, 0, 60, 0, 88, 0, 0
 .errorif autoViaS - autoViaX != MISSION_COUNT, "autoViaX: een getal per missie"
 
 autoT:  .byte 0

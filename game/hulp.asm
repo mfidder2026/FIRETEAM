@@ -310,22 +310,37 @@ sfxPlay:
         bne !done+
         lda #0
         sta $d412
-        lda sfxFreq, x
-        sta $d40f
-        lda #0
         sta $d40e
+        sta sfxSweep
+        lda sfxFreq, x
+        ldy #$81                    // ruis
+        cpx #2
+        bcs !+
+        bit laserOn                 // Mars: een schot is een laser, een zaagtand die omlaag zwiept
+        bpl !+
+        ldy #$21
+        sty sfxSweep
+        lda #$38
+!:      sta sfxF
+        sta $d40f
         lda sfxAD, x
         sta $d413
         lda #$00
         sta $d414
-        lda #$81
-        sta $d412
+        sty $d412
         lda #20
         sta sfxTimer
 !done:  rts
 
 sfxUpdate:
-        lda sfxTimer
+        lda sfxSweep
+        beq !+
+        lda sfxF
+        sec
+        sbc #2
+        sta sfxF
+        sta $d40f
+!:      lda sfxTimer
         beq !+
         dec sfxTimer
         bne !+
@@ -336,6 +351,8 @@ sfxUpdate:
 sfxFreq: .byte $22, $12, $06, $02         // 3: ontploffing (een doelwit)
 sfxAD:   .byte $08, $09, $0b, $0c
 sfxTimer: .byte 0
+sfxF:     .byte 0
+sfxSweep: .byte 0
 
 // ---------------------------------------------------------------- spelverloop
 newGame:
@@ -364,6 +381,12 @@ prepareSquad:
         lda nextName
         sta sqName, x
         inc nextName
+        lda nextName                // na 30 namen weer vooraan (er komen rekruten bij)
+        cmp #30
+        bne !wrap+
+        lda #0
+        sta nextName
+!wrap:
         lda #0
         sta sqKills, x
         lda #1

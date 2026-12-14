@@ -1128,6 +1128,75 @@ frames_of('LAMP', 1, 1, [['....', '.oo.', 'oddo', 'oddo', '.oo.', '....', '....'
                          ['....', '.oo.', 'oggo', 'oggo', '.oo.', '....', '....', '....']],
           False, False, shift=4)
 
+# -- Mars: basiskoepel (4 x 3), landingsmodule (3 x 3), zonnepaneel (2 x 1)
+def _koepel():
+    """koepel van bovenaf: gevuld lichtrood, naar rechtsonder gearceerd bruin, donkere rand, een ring van ramen
+    (kleur-RAM), naden en een sluis naar beneden"""
+    g = Grid(16, 24)
+    cx, cy = 7.5, 10.5
+    for y in range(24):
+        for x in range(16):
+            dx, dy = (x - cx) / 7.6, (y - cy) / 10.2
+            r = dx * dx + dy * dy
+            if r <= 1:
+                s = dx + dy                                       # licht van linksboven
+                if r > 0.82:
+                    c = 'o'
+                elif s > 0.75:
+                    c = 'o' if (x + y) % 2 else 'l'               # schaduwkant: gearceerd
+                elif (dx + 0.35) ** 2 + (dy + 0.4) ** 2 < 0.05:
+                    c = 'g'                                       # glimlicht: een gaatje achtergrondkleur
+                else:
+                    c = 'l'
+                g.put(x, y, c)
+    for k in range(12):                                           # ramen in een ring
+        a = k * math.pi / 6
+        g.put(cx + math.cos(a) * 4.4, cy + math.sin(a) * 6.0, 'd')
+    for k in range(6):                                            # naden van het midden naar de rand
+        a = k * math.pi / 3 + 0.5
+        for s in range(3, 8):
+            x, y = cx + math.cos(a) * s * 0.95, cy + math.sin(a) * s * 1.3
+            if g.get(int(round(x)), int(round(y))) == 'l':
+                g.put(x, y, 'o')
+    g.rect(6, 20, 9, 23, 'o')                                     # sluis naar beneden
+    g.rect(7, 21, 8, 22, 'd')
+    g.rect(6, 20, 6, 22, 'l')
+    return g.rows()
+add_canvas('KOEPEL', drawn(4, 3, _koepel()), False, True)
+
+
+def _lander():
+    """landingsmodule: een gevulde achthoekige romp met raam en luik, vier poten met voetjes"""
+    g = Grid(12, 24)
+    for (fx, fy) in ((1, 2), (10, 2), (1, 21), (10, 21)):        # poten
+        g.line(5.5 + (fx - 5.5) * 0.3, 11.5 + (fy - 11.5) * 0.3, fx, fy, 'o')
+        g.rect(fx - 1, fy, fx, fy + 1, 'l')
+        g.put(fx, fy + 1, 'o')
+    for y in range(4, 20):
+        for x in range(1, 11):
+            dx, dy = abs(x - 5.5), abs(y - 11.5)
+            if dx / 4.5 + dy / 7.5 <= 1.25 and dx <= 4 and dy <= 7:
+                edge = dx / 4.5 + dy / 7.5 > 1.05 or dx > 3.4 or dy > 6.4
+                shade = (x - 5.5) / 4 + (y - 11.5) / 7 > 0.55
+                g.put(x, y, 'o' if edge else (('o' if (x + y) % 2 else 'l') if shade else 'l'))
+    g.rect(4, 7, 7, 9, 'd')                                       # raam
+    g.rect(4, 6, 7, 6, 'o')
+    g.rect(5, 13, 6, 15, 'o')                                     # luik
+    return g.rows()
+add_canvas('LANDER', drawn(3, 3, _lander()), False, True)
+
+
+def _zonnepaneel():
+    g = Grid(8, 8)
+    for y in range(6):
+        for x in range(7):
+            g.put(x, y, 'o' if x % 3 == 0 or y % 3 == 0 else 'd')
+    g.line(1, 6, 7, 6, 'o')                                       # schaduw
+    g.line(7, 1, 7, 6, 'o')
+    return g.rows()
+add_canvas('ZONPANEEL', drawn(2, 1, _zonnepaneel()), False, False)
+
+
 # hires-tekens voor de statusbalk (kleur-RAM < 8 = hires)
 HIRES = {'LIJN': [0, 0, 0, 0, 0, 0, 0, 0xff], 'BLOK': [0xff] * 8, 'HART': [0, 0x66, 0xff, 0xff, 0x7e, 0x3c, 0x18, 0]}
 for n, d in HIRES.items():
@@ -1161,6 +1230,7 @@ BANKS = [
      'STOMP', 'PUIN', 'PUIN1', 'BUNKER'],                                         # 14 de loopgraven
     [f'MUUR{m}' for m in range(16)] + ['KOOI', 'KOOIOPEN', 'TRAP', 'LAMP', 'VATEN'],   # 15 de bunker
     ['SPOOR', 'PERRON', 'WAGON', 'LOC', 'BARAK', 'TOREN', 'VATEN', 'HOOP'],        # 16 het rangeerterrein
+    ['RADAR', 'SCHROOTS', 'KOEPEL', 'LANDER', 'ZONPANEEL', 'KRATERG', 'KRATER', 'KRATER2', 'VATEN'],  # 17 Mars
 ]
 # geanimeerde tekens: naam -> (beelden na het eerste, snelheid: een nieuw beeld om de 2**shift beelden)
 ANIMS = dict(ANIMS_PENDING)

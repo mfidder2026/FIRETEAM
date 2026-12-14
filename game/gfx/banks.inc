@@ -371,6 +371,40 @@ animList15:
         .byte 192, 3, 3, <anim_VLAGE_0_0, >anim_VLAGE_0_0
         .byte 193, 3, 3, <anim_VLAGE_1_0, >anim_VLAGE_1_0
         .byte 0
+bankChars16:
+        .byte 0, 40, 169, 129, 129, 21, 16, 0, 0, 40, 42, 161, 37, 4, 0, 4
+        .byte 20, 78, 78, 170, 20, 78, 78, 106, 0, 5, 21, 22, 26, 90, 106, 106
+        .byte 36, 80, 85, 154, 168, 170, 162, 130, 106, 106, 88, 24, 24, 42, 10, 0
+        .byte 134, 6, 26, 24, 104, 168, 160, 0, 32, 0, 1, 4, 26, 64, 128, 64
+        .byte 32, 85, 2, 0, 0, 130, 170, 40, 128, 0, 64, 144, 152, 20, 20, 86
+        .byte 64, 0, 32, 24, 153, 2, 0, 0, 41, 5, 5, 21, 85, 85, 170, 106
+        .byte 86, 84, 84, 88, 104, 128, 0, 0, 0, 0, 0, 5, 10, 2, 4, 8
+        .byte 106, 106, 106, 85, 170, 34, 0, 0, 0, 0, 4, 88, 160, 34, 0, 0
+        .byte 32, 166, 41, 10, 42, 166, 42, 8, 130, 138, 170, 166, 106, 170, 154, 169
+        .byte 136, 100, 152, 170, 154, 170, 166, 170, 0, 128, 161, 96, 160, 98, 160, 32
+        .byte 4, 0, 0, 2, 9, 5, 41, 42, 0, 42, 149, 86, 87, 50, 1, 2
+        .byte 0, 169, 86, 85, 85, 93, 85, 87, 0, 0, 128, 129, 96, 80, 168, 154
+        .byte 21, 149, 151, 149, 149, 21, 38, 42, 193, 101, 85, 85, 85, 165, 213, 85
+        .byte 90, 85, 85, 85, 89, 86, 151, 89, 84, 86, 214, 90, 102, 152, 168, 168
+        .byte 5, 9, 2, 0, 0, 0, 0, 0, 117, 85, 85, 149, 38, 7, 7, 10
+        .byte 222, 153, 166, 154, 168, 224, 226, 160, 104, 160, 128, 8, 0, 4, 128, 0
+        .byte 0, 0, 80, 96, 8, 24, 66, 18, 8, 0, 0, 0, 0, 170, 170, 255
+        .byte 4, 8, 20, 88, 32, 32, 128, 128, 41, 9, 9, 9, 9, 9, 41, 137
+        .byte 255, 255, 85, 85, 85, 105, 106, 105, 96, 96, 96, 160, 96, 160, 96, 164
+        .byte 2, 2, 72, 136, 34, 81, 98, 1, 86, 154, 170, 64, 0, 0, 0, 0
+        .byte 136, 128, 32, 32, 8, 20, 24, 128, 170, 190, 190, 170, 190, 190, 42, 128
+        .byte 168, 250, 250, 170, 250, 250, 170, 16
+bankFlags16: .byte 1, 1, 2, 1, 1, 1, 1, 6, 6, 6, 6, 6, 6, 6, 6, 6, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0
+animList16:
+        .byte 190, 3, 3, <anim_VLAGV_0_0, >anim_VLAGV_0_0
+        .byte 191, 3, 3, <anim_VLAGV_1_0, >anim_VLAGV_1_0
+        .byte 192, 3, 3, <anim_VLAGE_0_0, >anim_VLAGE_0_0
+        .byte 193, 3, 3, <anim_VLAGE_1_0, >anim_VLAGE_1_0
+        .byte 212, 3, 3, <anim_SCHROOTS_0_0, >anim_SCHROOTS_0_0
+        .byte 213, 3, 3, <anim_SCHROOTS_1_0, >anim_SCHROOTS_1_0
+        .byte 214, 3, 3, <anim_SCHROOTS_2_0, >anim_SCHROOTS_2_0
+        .byte 215, 3, 3, <anim_SCHROOTS_3_0, >anim_SCHROOTS_3_0
+        .byte 0
 anim_VUUR_0_0: .byte 0, 12, 60, 63, 255, 60, 154, 130, 48, 12, 63, 252, 255, 60, 154, 130, 3, 48, 60, 252, 63, 252, 154, 130, 0, 51, 252, 60, 255, 60, 154, 130
 anim_BAANN_0_0: .byte 170, 186, 170, 85, 170, 170, 170, 170, 170, 170, 170, 85, 170, 170, 170, 170
 anim_BAANZ_0_0: .byte 170, 170, 170, 170, 85, 170, 174, 170, 170, 170, 170, 170, 85, 170, 170, 170
@@ -393,10 +427,10 @@ anim_SCHROOTB_3_0: .byte 0, 128, 160, 108, 160, 98, 160, 32, 0, 128, 160, 96, 16
 anim_NEST_0_0: .byte 32, 15, 63, 21, 62, 250, 90, 250, 32, 15, 63, 21, 62, 250, 90, 250, 32, 15, 63, 21, 62, 250, 89, 250, 32, 15, 63, 21, 62, 250, 90, 250
 anim_NEST_1_0: .byte 32, 240, 252, 84, 188, 170, 165, 106, 32, 240, 252, 84, 188, 170, 165, 106, 32, 240, 252, 84, 188, 170, 101, 106, 32, 240, 252, 84, 188, 170, 165, 106
 anim_LAMP_0_0: .byte 0, 40, 190, 190, 40, 0, 0, 0, 0, 40, 130, 130, 40, 0, 0, 0
-bankCLo: .byte <bankChars0, <bankChars1, <bankChars2, <bankChars3, <bankChars4, <bankChars5, <bankChars6, <bankChars7, <bankChars8, <bankChars9, <bankChars10, <bankChars11, <bankChars12, <bankChars13, <bankChars14, <bankChars15
-bankCHi: .byte >bankChars0, >bankChars1, >bankChars2, >bankChars3, >bankChars4, >bankChars5, >bankChars6, >bankChars7, >bankChars8, >bankChars9, >bankChars10, >bankChars11, >bankChars12, >bankChars13, >bankChars14, >bankChars15
-bankFLo: .byte <bankFlags0, <bankFlags1, <bankFlags2, <bankFlags3, <bankFlags4, <bankFlags5, <bankFlags6, <bankFlags7, <bankFlags8, <bankFlags9, <bankFlags10, <bankFlags11, <bankFlags12, <bankFlags13, <bankFlags14, <bankFlags15
-bankFHi: .byte >bankFlags0, >bankFlags1, >bankFlags2, >bankFlags3, >bankFlags4, >bankFlags5, >bankFlags6, >bankFlags7, >bankFlags8, >bankFlags9, >bankFlags10, >bankFlags11, >bankFlags12, >bankFlags13, >bankFlags14, >bankFlags15
-animLo: .byte <animList0, <animList1, <animList2, <animList3, <animList4, <animList5, <animList6, <animList7, <animList8, <animList9, <animList10, <animList11, <animList12, <animList13, <animList14, <animList15
-animHi: .byte >animList0, >animList1, >animList2, >animList3, >animList4, >animList5, >animList6, >animList7, >animList8, >animList9, >animList10, >animList11, >animList12, >animList13, >animList14, >animList15
-bankCount: .byte 0, 4, 13, 23, 17, 39, 25, 29, 41, 34, 39, 25, 27, 31, 31, 39
+bankCLo: .byte <bankChars0, <bankChars1, <bankChars2, <bankChars3, <bankChars4, <bankChars5, <bankChars6, <bankChars7, <bankChars8, <bankChars9, <bankChars10, <bankChars11, <bankChars12, <bankChars13, <bankChars14, <bankChars15, <bankChars16
+bankCHi: .byte >bankChars0, >bankChars1, >bankChars2, >bankChars3, >bankChars4, >bankChars5, >bankChars6, >bankChars7, >bankChars8, >bankChars9, >bankChars10, >bankChars11, >bankChars12, >bankChars13, >bankChars14, >bankChars15, >bankChars16
+bankFLo: .byte <bankFlags0, <bankFlags1, <bankFlags2, <bankFlags3, <bankFlags4, <bankFlags5, <bankFlags6, <bankFlags7, <bankFlags8, <bankFlags9, <bankFlags10, <bankFlags11, <bankFlags12, <bankFlags13, <bankFlags14, <bankFlags15, <bankFlags16
+bankFHi: .byte >bankFlags0, >bankFlags1, >bankFlags2, >bankFlags3, >bankFlags4, >bankFlags5, >bankFlags6, >bankFlags7, >bankFlags8, >bankFlags9, >bankFlags10, >bankFlags11, >bankFlags12, >bankFlags13, >bankFlags14, >bankFlags15, >bankFlags16
+animLo: .byte <animList0, <animList1, <animList2, <animList3, <animList4, <animList5, <animList6, <animList7, <animList8, <animList9, <animList10, <animList11, <animList12, <animList13, <animList14, <animList15, <animList16
+animHi: .byte >animList0, >animList1, >animList2, >animList3, >animList4, >animList5, >animList6, >animList7, >animList8, >animList9, >animList10, >animList11, >animList12, >animList13, >animList14, >animList15, >animList16
+bankCount: .byte 0, 4, 13, 23, 17, 39, 25, 29, 41, 34, 39, 25, 27, 31, 31, 39, 43

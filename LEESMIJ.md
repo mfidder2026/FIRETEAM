@@ -22,8 +22,8 @@ graphics, de kaarten, de teksten en de muziek. Er zit niets in uit een bestaand 
 | Missie 4: de gijzelaars | Missie 5: verover de vlag | Missie 6: het vliegveld, een granaat op de landingsbaan |
 | <img src="plaatjes/nl_missie7.png" width="300" alt="Missie 7: Hamburger Hill, houd de heuveltop vast"> | <img src="plaatjes/nl_missie8.png" width="300" alt="Missie 8: Operatie Woestijnstorm"> | <img src="plaatjes/nl_missie9.png" width="300" alt="Missie 9: Operatie IJsbeer, de radarpost in de sneeuw"> |
 | Missie 7: Hamburger Hill, houd de heuveltop vast | Missie 8: Operatie Woestijnstorm | Missie 9: Operatie IJsbeer, de radarpost in de sneeuw |
-| <img src="plaatjes/nl_briefing10.png" width="300" alt="Briefing van missie 10"> | <img src="plaatjes/nl_missie10.png" width="300" alt="Missie 10: de ruïnes, een handgranaat ontploft"> |  |
-| Briefing van missie 10 | Missie 10: de ruïnes, een handgranaat ontploft |  |
+| <img src="plaatjes/nl_briefing10.png" width="300" alt="Briefing van missie 10"> | <img src="plaatjes/nl_missie10.png" width="300" alt="Missie 10: de ruïnes, een handgranaat ontploft"> | <img src="plaatjes/nl_missie17.png" width="300" alt="Missie 17: de rode planeet, ruimtepakken en lasers op Mars"> |
+| Briefing van missie 10 | Missie 10: de ruïnes, een handgranaat ontploft | Missie 17: de rode planeet, ruimtepakken en lasers op Mars |
 | <img src="plaatjes/nl_missie11.png" width="300" alt="Missie 11: Operatie Wervelwind, het vliegveld met de gevangen piloten"> | <img src="plaatjes/nl_missie12.png" width="300" alt="Missie 12: Groene hel, een depot vliegt de lucht in"> | <img src="plaatjes/nl_missie13.png" width="300" alt="Missie 13: het eiland, het vijandelijke fort"> |
 | Missie 11: Operatie Wervelwind, het vliegveld met de gevangen piloten | Missie 12: Groene hel, een depot vliegt de lucht in | Missie 13: het eiland, het vijandelijke fort |
 | <img src="plaatjes/nl_missie14.png" width="300" alt="Missie 14: de loopgraven"> | <img src="plaatjes/nl_missie15.png" width="300" alt="Missie 15: de bunker"> | <img src="plaatjes/nl_missie16.png" width="300" alt="Missie 16: het rangeerterrein"> |
@@ -50,9 +50,9 @@ RUN
    - **SPATIE**: de leider gooit een handgranaat in een boog naar het vizier, over muren heen. Waar hij landt ontploft
      hij: vijanden in de buurt vallen en doelwitten (een sluipschuttersnest, een tank, een radarschotel) krijgen flink
      wat schade. Zes granaten per missie (het groene icoon in de statusbalk); je eigen team raakt hij niet.
-5. **Uitslag**. Gevallen soldaten worden aangevuld uit 30 rekruten. Geen rekruten meer: game over.
+5. **Uitslag**. Gevallen soldaten worden aangevuld uit 30 rekruten. Elke geslaagde missie levert twee nieuwe rekruten op als versterking. Geen rekruten meer: game over.
 
-Zestien missies, elk met een eigen opdracht:
+Zeventien missies, elk met een eigen opdracht:
 
 | # | Missie | Opdracht |
 |---|---|---|
@@ -72,6 +72,7 @@ Zestien missies, elk met een eigen opdracht:
 | 14 | De loopgraven | niemandsland met loopgraven en prikkeldraad: schakel drie mitrailleursnesten uit die schieten als sluipschutters |
 | 15 | De bunker | een ondergronds bunkerstelsel: bevrijd de gevangenen uit hun cel en breng ze via de trap naar buiten |
 | 16 | Het rangeerterrein | een station met een rangeerterrein vol wagons: maak het vrij en neem de locomotief in |
+| 17 | De rode planeet | op Mars, in ruimtepakken met lasers: blaas de drie zendschotels op waarmee de vijand versterking roept |
 
 Vanaf missie 11 telt elke opdracht pas als ook alle vijanden uitgeschakeld zijn.
 
@@ -86,7 +87,7 @@ De statusbalk laat zien wat er nog over is: vijanden, doelen of seconden.
 | `tools/soldaten.py` | de soldaten als pixeltekeningen; los gestart maakt hij `game/gfx/soldaten.png` |
 | `tools/logo.py` | het titellogo en de menutekenset → `game/gfx/menuset.bin`, `logo*.inc`, `logo.png` |
 | `tools/font.py` | de eigen letters (ook dubbel hoog), iconen en kaderstukken; los gestart: `game/gfx/font.png` |
-| `tools/maps.py` | de zestien missies (64×48, als tekst) met hun opdracht → `game/maps.asm`, voorbeelden `game/gfx/kaart*.png` |
+| `tools/maps.py` | de zeventien missies (64×48, als tekst) met hun opdracht → `game/maps.asm`, voorbeelden `game/gfx/kaart*.png` |
 | `tools/heli.py` | de helikopterscène: landingskaart (40×98) en sprites (helikopter van bovenaf, schaduw, team) → `intro/heli_*` |
 | `tools/mars.py` | eigen muziek als MIDI: `muziek/mars.mid` (titel: aanvalsmars) en `muziek/parade.mid` (intro: parademars) |
 | `game/main.asm` | opstart, raster-IRQ, spelverloop, geheugenindeling |

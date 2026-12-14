@@ -5,8 +5,8 @@ Een kaart wordt opgebouwd met een paar opdrachten (pad, rivier, vijver, hek, obj
 verspreide bomen en struiken met een vaste toevalsreeks). Paden en water krijgen hun randen automatisch.
 De kaart is zo groot als anderhalf bij twee schermen; het spel scrolt mee met het team.
 
-Inpakken (RLE): $ff, aantal, teken = 'aantal' keer dat teken; 240-253 = het vorige teken nog 2-15 keer; elke andere
-byte is zichzelf. Tekens in een kaart zijn < 240.
+Inpakken (LZ): c < $80: c+1 letterlijke tekens volgen; c >= $80: kopieer ((c >> 4) & 7) + 3 tekens van positie
+((c & 15) << 8 | volgende byte) in de al uitgepakte kaart (zie pack en unpackMap in spel.asm).
 Coördinaten in het spel: eenheden van 2 pixels; een teken is 4 eenheden. Midden van teken (k, r) = (4k+2, 4r+2).
 """
 import os, re, json, math, random, struct, zlib
@@ -25,7 +25,8 @@ OBJ = {'BOOM': (3, 4), 'BOOMPJE': (2, 3), 'PALM': (2, 3), 'STRUIK': (2, 1), 'ROT
        'DOODBOOM': (2, 3), 'HELMKRUIS': (1, 1), 'JAKNIKKER': (3, 2), 'FAKKEL': (1, 2), 'DUIN': (1, 1), 'DUIN2': (1, 1),
        'JEEP': (2, 1), 'RADAR': (3, 3), 'ANTENNE': (1, 3), 'BARAK': (4, 3), 'HOOP': (2, 1), 'PUIN': (2, 1),
        'PUIN1': (1, 1), 'AUTO': (3, 2), 'NEST': (2, 2), 'HELI': (4, 3), 'MUNITIE': (2, 2), 'WAGON': (4, 2),
-       'LOC': (4, 2), 'TRAP': (2, 2), 'LAMP': (1, 1)}
+       'LOC': (4, 2), 'TRAP': (2, 2), 'LAMP': (1, 1), 'KOEPEL': (4, 3), 'LANDER': (3, 3),
+       'ZONPANEEL': (2, 1)}
 DOELWIT = ('VLIEGTUIG', 'TANK', 'RADAR', 'NEST', 'MUNITIE')    # tekens met FLAG_TARGET (gfx.py)
 # soorten opdracht (het spel: doel.asm)
 DOEL = {'VERNIETIG_ALLES': 0, 'BEVRIJD': 1, 'VLAG': 2, 'VERNIETIG': 3, 'HOUD': 4, 'VEROVER': 5}
@@ -37,6 +38,7 @@ PAL_EILAND = (7, 13, 9, 0)         # zandstrand, lichtgroen (palmen in de zon), 
 PAL_MODDER = (9, 8, 11, 7)         # modder, oranjebruin, donkergrijs (schaduw, het pad)
 PAL_BUNKER = (12, 15, 11, 7)       # beton grijs, lichtgrijs, donkergrijs (de gangen)
 PAL_SPOOR = (12, 15, 9, 7)         # grind, lichtgrijs, donkerbruin (bielzen)
+PAL_MARS = (2, 10, 9, 3)           # rood stof, lichtrood (zon), bruin (schaduw, sporen); cyaan lasers
 # per missie ook: 'cram' (vierde kleur, 0-7: water, vuur, bakstenen; standaard blauw) en 'kleding' (uniform team,
 # uniform vijand, $d026: schaduw/laarzen/geweer van alle soldaten)
 KLEDING = (8, 12, 0)
@@ -700,42 +702,84 @@ def m_stad():
                                    'STAY IN COVER AND TAKE THEM OUT.']))
 
 
+def m_mars():
+    m = Map(17)
+    m.keepout(26, 38, 44, 47)
+    m.put('LANDER', 40, 41, True)                        # onze landingsmodule, naast de start
+    radars = [(8, 9), (30, 3), (52, 9)]
+    for (x, y) in radars:
+        m.put('RADAR', x, y, True)
+        m.keepout(x - 2, y - 1, x + 4, y + 6)            # vrij schootsveld van onderen
+    m.put('KOEPEL', 18, 2, True); m.put('KOEPEL', 41, 2, True)
+    m.keepout(16, 1, 47, 7)
+    for x in (13, 23, 37, 47):
+        m.put('ZONPANEEL', x, 15, True)
+    m.put('VATEN', 25, 7, True); m.put('VATEN', 38, 7, True)
+    m.path([(34, 47), (33, 34), (31, 22), (32, 12)], 1)    # sporen van de rovers
+    m.path([(32, 22), (12, 18)], 1)
+    m.path([(32, 22), (52, 18)], 1)
+    m.scatter('KRATERG', 14, spacing=2)
+    m.scatter('ROTS', 10, spacing=1)
+    m.scatter('KRATER', 34)
+    m.scatter('KRATER2', 28)
+    m.scatter('STEEN', 24)
+    tg = [(x, y, 3, 3, 10, wreck_radar(x, y)) for (x, y) in radars]
+    return m, dict(naam='DE RODE PLANEET', start=(36, 44), vijanden=16, vuur=60, doel='VERNIETIG', doelen=tg, alle=True,
+                   pal=PAL_MARS, cram=3, kleding=(1, 5, 0), laser=True,
+                   spawns=[(6, 20), (58, 20), (20, 12), (44, 12), (10, 32), (54, 32), (22, 26), (44, 26)],
+                   brief=['OP MARS ROEPT DE VIJAND VERSTERKING', 'OP. BLAAS DE DRIE ZENDSCHOTELS OP',
+                          'EN SCHAKEL ALLE VIJANDEN UIT.'],
+                   msg=('SCHOTELS KAPOT! NU DE REST!', 'DISHES DOWN! NOW THE REST!'),
+                   won=('MARS IS VAN ONS.', 'MARS IS OURS.'),
+                   en=('THE RED PLANET', ['ON MARS THE ENEMY IS CALLING FOR', 'BACKUP. BLOW UP THE THREE DISHES',
+                                          'AND TAKE OUT ALL ENEMIES.']))
+
+
 def pack(data):
-    """$ff, aantal, teken = lange herhaling; 240-253 = het vorige teken nog 2-15 keer; anders het teken zelf"""
-    assert max(data) < 240, 'tekencodes 240-255 zijn voor het inpakken (en kogels/iconen)'
-    out, i = bytearray(), 0
+    """LZ: c < $80: c+1 letterlijke tekens volgen; c >= $80: kopieer ((c >> 4) & 7) + 3 tekens van positie
+    ((c & 15) << 8 | volgende byte) in de al uitgepakte kaart. Gulzig: steeds de langste kopie (3-10)."""
+    assert len(data) <= 4096
+    out, lit, i = bytearray(), bytearray(), 0
+
+    def flush():
+        nonlocal lit
+        while lit:
+            ch, lit = lit[:128], lit[128:]
+            out.append(len(ch) - 1)
+            out.extend(ch)
     while i < len(data):
-        j = i
-        while j < len(data) and data[j] == data[i] and j - i < 255:
-            j += 1
-        n = j - i
-        if n >= 17:
-            out += bytes([0xff, n, data[i]])
+        best, src = 0, 0
+        for s in range(i):
+            n = 0
+            while i + n < len(data) and n < 10 and data[s + n] == data[i + n]:
+                n += 1
+            if n > best:
+                best, src = n, s
+                if n == 10:
+                    break
+        if best >= 3:
+            flush()
+            out += bytes([0x80 | (best - 3) << 4 | src >> 8, src & 255])
+            i += best
         else:
-            out.append(data[i])
-            r = n - 1
-            while r > 0:
-                k = min(r, 15)
-                out.append(data[i] if k == 1 else 238 + k)
-                r -= k
-        i = j
+            lit.append(data[i])
+            i += 1
+    flush()
     return out
 
 
 def unpack(p):
-    out, i, prev = bytearray(), 0, None
+    out, i = bytearray(), 0
     while i < len(p):
-        if p[i] == 0xff:
-            out += bytes([p[i + 2]]) * p[i + 1]
-            prev = p[i + 2]
-            i += 3
-        elif p[i] >= 240:
-            out += bytes([prev]) * (p[i] - 238)
-            i += 1
+        c = p[i]
+        if c < 0x80:
+            out += p[i + 1:i + 2 + c]
+            i += 2 + c
         else:
-            out.append(p[i])
-            prev = p[i]
-            i += 1
+            s = (c & 15) << 8 | p[i + 1]
+            for k in range(((c >> 4) & 7) + 3):
+                out.append(out[s + k])
+            i += 2
     return out
 
 
@@ -955,8 +999,8 @@ def m_loopgraven():
     m.scatter('KRATER2', 26)
     m.scatter('STOMP', 18)
     m.scatter('PUIN1', 10)
-    tg = [(x, y, 2, 2, 4, wreck_nest(x, y), True) for (x, y) in nests]
-    return m, dict(naam='DE LOOPGRAVEN', start=(36, 44), vijanden=12, vuur=72, doel='VERNIETIG', doelen=tg, alle=True,
+    tg = [(x, y, 2, 2, 3, wreck_nest(x, y), True) for (x, y) in nests]
+    return m, dict(naam='DE LOOPGRAVEN', start=(36, 44), vijanden=10, vuur=80, doel='VERNIETIG', doelen=tg, alle=True,
                    pal=PAL_MODDER, cram=7,
                    spawns=[(6, 10), (58, 10), (18, 14), (46, 14), (8, 28), (56, 28), (24, 20), (40, 20)],
                    brief=['NIEMANDSLAND. DRIE MITRAILLEURS', 'SCHIETEN UIT HUN NESTEN. SCHAKEL',
@@ -1048,7 +1092,7 @@ def m_spoor():
 def main():
     global codes
     MISSIONS = [m_oefen, m_rivier, m_kamp, m_gijzelaars, m_vlag, m_vliegveld, m_heuvel, m_olie, m_sneeuw, m_stad,
-                m_wervelwind, m_groenehel, m_eiland, m_loopgraven, m_bunker, m_spoor]
+                m_wervelwind, m_groenehel, m_eiland, m_loopgraven, m_bunker, m_spoor, m_mars]
     assert len(MISSIONS) == TILES['missions'], 'gfx.py BANKS: een bank per missie'
     ok_chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,:!?\'-'
     out = ['// gemaakt door tools/maps.py — niet met de hand wijzigen']
@@ -1059,6 +1103,7 @@ def main():
     tabs = {k: [] for k in keys}
     tg = {k: [] for k in ('tgtX0', 'tgtX1', 'tgtY0', 'tgtY1', 'tgtHpInit', 'tgtPatchLo', 'tgtPatchHi', 'tgtSnipe')}
     spawnX, spawnY, body, total = [], [], [], 0
+    laser = 255
     mapblocks = []
 
     def patch(label, cells):
@@ -1112,6 +1157,8 @@ def main():
         tabs['objBX'].append(str(unit(B[0]))); tabs['objBY'].append(str(unit(B[1])))
         tabs['objHold'].append(str(info.get('houd', 0)))
         tabs['objAll'].append('1' if info.get('alle') else '0')       # ook alle vijanden uitschakelen
+        if info.get('laser'):
+            laser = i
         for k in ('A', 'B'):
             if 'patch' + k in info:
                 patch(f'patch{k}{i}', info['patch' + k])
@@ -1193,7 +1240,8 @@ def main():
     open(os.path.join(ROOT, 'game', 'mapconst.inc'), 'w').write(
         f'// gemaakt door tools/maps.py\n.const MISSION_COUNT = {len(MISSIONS)}\n.const MAP_W = {W}\n.const MAP_H = {H}\n'
         + ''.join(f'.const OBJ_{k} = {v}\n' for k, v in DOEL.items())
-        + f'.const MAX_TGT = {max(int(c) for c in tabs["tgtCount"])}\n')
+        + f'.const MAX_TGT = {max(int(c) for c in tabs["tgtCount"])}\n'
+        + f'.const MISSIE_LASER = {laser}               // ruimtepakken en lasers (Mars)\n')
     print(f'{len(MISSIONS)} missies, samen {total} bytes ingepakt; voorbeelden in game/gfx/kaart*.png')
 
 

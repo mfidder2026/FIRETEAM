@@ -179,9 +179,12 @@ missionSetup:
         sta $d017
         sta $d01d
         sta $d01b
-        lda #COL_SPR_MC1
-        sta $d025
-        ldx mission                 // kleding per missie (sneeuw: wit-grijze camouflage)
+        ldx mission                 // kleding per missie (sneeuw: wit-grijze camouflage; Mars: ruimtepak)
+        lda #COL_SPR_MC1            // huid
+        cpx #MISSIE_LASER
+        bne !+
+        lda #14                     // Mars: het gezicht wordt een lichtblauw vizier
+!:      sta $d025
         lda palSprK, x
         sta $d026
         lda palEnemy, x
@@ -224,48 +227,60 @@ missionSetup:
         jsr buildSprites
         rts
 
-// ptr -> ingepakte kaart ($ff, aantal, teken = herhaling; 240-253 = vorige teken nog 2-15 keer). Uitpakken naar MAPBUF; elk GRAS0 wordt een grasvariant.
+// ptr -> ingepakte kaart (LZ, maps.py): byte c < $80: c+1 letterlijke tekens volgen; c >= $80: kopieer
+// ((c >> 4) & 7) + 3 tekens van MAPBUF + ((c & 15) << 8 | volgende byte). Uitpakken naar MAPBUF; daarna wordt
+// elk GRAS0 (merkteken van een tint) een grasvariant.
 unpackMap:
         lda #<MAPBUF
         sta ptr2
         lda #>MAPBUF
         sta ptr2 + 1
+!next:  jsr getByte
+        bmi !match+
+        tax
+        inx                         // X = aantal letterlijke tekens
+!lit:   jsr getByte
+        jsr putByte
+        dex
+        bne !lit-
+        beq !chk+                   // altijd
+!match: pha
+        and #$0f
+        ora #>MAPBUF
+        sta cptr + 1
+        jsr getByte
+        sta cptr
+        pla
+        lsr
+        lsr
+        lsr
+        lsr
+        and #7
+        clc
+        adc #3
+        tax                         // X = lengte (3-10)
+!cp:    ldy #0
+        lda (cptr), y
+        jsr putByte
+        inc cptr
+        bne !+
+        inc cptr + 1
+!:      dex
+        bne !cp-
+!chk:   lda ptr2 + 1
+        cmp #>[MAPBUF + MAP_W * MAP_H]
+        bne !next-
+        lda #>MAPBUF                // gras: merkteken (gewoon, donker, licht) -> een variant van die tint
+        sta ptr2 + 1
         lda #$5a
         sta grassRnd
-!next:  ldy #0
-        lda (ptr), y
-        cmp #$ff
-        beq !rle+
-        cmp #240
-        bcs !rep+
-        sta t0
-        lda #1
-        sta t1
-        bne !adv+                   // altijd: A = 1 = stap in de bron
-!rep:   sbc #238                    // 240-253: het vorige teken (t0) nog 2-15 keer
-        sta t1
-        lda #1
-        bne !adv+
-!rle:   iny
-        lda (ptr), y
-        sta t1                      // aantal
-        iny
-        lda (ptr), y
-        sta t0                      // teken
-        lda #3
-!adv:   clc
-        adc ptr
-        sta ptr
-        bcc !put+
-        inc ptr + 1
-!put:   lda t0                      // merkteken gras (gewoon, donker, licht): kies een variant van die tint
+        ldy #0                      // ptr2 laag is hier 0
+!g:     lda (ptr2), y
         sec
         sbc #CH_GRAS0
         cmp #3
-        bcc !gras+
-        lda t0
-        bcs !store+                 // altijd
-!gras:  asl
+        bcs !skip+
+        asl
         asl
         asl
         asl
@@ -279,18 +294,29 @@ unpackMap:
         ora t2
         tax
         lda grassTab, x
-!store: ldy #0
+        sta (ptr2), y
+!skip:  iny
+        bne !g-
+        inc ptr2 + 1
+        lda ptr2 + 1
+        cmp #>[MAPBUF + MAP_W * MAP_H]
+        bne !g-
+        rts
+getByte:                            // A = volgende byte van de kaart (ptr), N volgens bit 7
+        ldy #0
+        lda (ptr), y
+        inc ptr
+        bne !+
+        inc ptr + 1
+!:      cmp #0
+        rts
+putByte:                            // A -> MAPBUF (ptr2++)
+        ldy #0
         sta (ptr2), y
         inc ptr2
         bne !+
         inc ptr2 + 1
-!:      lda ptr2 + 1
-        cmp #>[MAPBUF + MAP_W * MAP_H]
-        beq !done+
-        dec t1
-        bne !put-
-        jmp !next-
-!done:  rts
+!:      rts
 
 // ---------------------------------------------------------------- camera en scrollen
 // nextX/nextY -> camX/camY. Fijne scroll klaarzetten voor de IRQ op regel 66; bij een nieuwe tekenpositie
@@ -1684,7 +1710,7 @@ moveBullets:
         beq !n+
         dec bLife, x
         beq !n+
-        lda #3
+        lda bulletSpd               // team 3 stappen per beeld (lasers 4), vijand 2
         cpx #4
         bcc !+
         lda #2
@@ -1965,7 +1991,7 @@ bulletChar:
         lda bulletCol               // team: geel (woestijn: zwart)
         cpx #4
         bcc !+
-        lda #8 | 2
+        lda bulletColE              // vijand: rood (Mars: groene lasers)
 !:      sta (ptr2), y
         lda #1
         sta bDrawn, x

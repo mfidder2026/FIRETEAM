@@ -140,6 +140,7 @@ main:   sei
         cli
 
 titleLoop:
+.const REKRUTEN_ERBIJ = 2           // versterking per geslaagde missie
         jsr titleScreen
         jsr newGame
 missionLoop:
@@ -148,7 +149,15 @@ missionLoop:
         jsr briefingScreen
         jsr playMission     // A=1 geslaagd, 0 mislukt
         sta missionWon
-        jsr resultScreen
+        beq !+
+        lda recruits                // geslaagd: versterking, twee nieuwe rekruten (hoogstens 99)
+        clc
+        adc #REKRUTEN_ERBIJ
+        cmp #100
+        bcc !ok+
+        lda #99
+!ok:    sta recruits
+!:      jsr resultScreen
         lda missionWon
         beq missionLoop     // mislukt: opnieuw, met aanvulling uit de rekruten
         inc mission

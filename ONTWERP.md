@@ -41,7 +41,8 @@ boven de tekenbank) met de voorraad, daarna de vlag en het missienummer.
 ## Regels
 
 - Een team heeft 3 soldaten. Ze lopen achter elkaar aan over het pad van de leider.
-- Gesneuvelden worden voor de volgende poging aangevuld uit de rekruten (30).
+- Gesneuvelden worden voor de volgende poging aangevuld uit de rekruten (30 bij de start, +2 per geslaagde missie,
+  hoogstens 99; na 30 namen beginnen de namen weer vooraan).
 - Geen rekruten meer en het team is weg: game over.
 - Elke missie heeft een opdracht (`objType` uit `maps.py`, uitgevoerd in `doel.asm`):
   - **VERNIETIG_ALLES** (1-3): alle vijanden van die missie uitgeschakeld.
@@ -95,7 +96,7 @@ boven de tekenbank) met de voorraad, daarna de vlag en het missienummer.
 | `$4000`–`$bfff` | data (tekentabellen, tekenbanken en animaties, teksten, de kleinste kaarten, muziek), daarna `schermen.asm`, `hulp.asm`, `doel.asm` en `hoog.asm`. Dit loopt voorbij `$a000`: het spel zet daarom bij de start de BASIC-ROM uit (`$01 = $36`) |
 | `$c000`–`$cbff` | kaartbuffer van de lopende missie. In het bestand staan hier eerst kaarten voor `$d000`: `hiInit` zet `$c000`–`$cfff` bij de start (met `sei`, `$01 = $34`) onder de I/O |
 | `$d000`–`$dfff` | RAM onder de I/O: ingepakte kaarten (`maps_hoogd.asm`) |
-| `$e000`–`$fff9` | RAM onder de KERNAL: de grootste ingepakte kaarten (`maps_hoog.asm`), los op de schijf als bestand DATA. `loadMission` pakt een kaart uit met `$01 = $34` en de NMI op een `rti` |
+| `$e000`–`$fff9` | RAM onder de KERNAL: de grootste ingepakte kaarten (LZ, zie `pack` in maps.py en `unpackMap`; `maps_hoog.asm`), los op de schijf als bestand DATA. `loadMission` pakt een kaart uit met `$01 = $34` en de NMI op een `rti` |
 
 ## Helikopterscène (intro)
 
